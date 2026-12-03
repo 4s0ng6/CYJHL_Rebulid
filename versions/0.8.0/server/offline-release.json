@@ -1,0 +1,17 @@
+{
+  "version": "0.8.0",
+  "build": 64,
+  "sourceVersion": "2.3.1",
+  "sourceBuild": 60,
+  "managementSource": "2.3.1",
+  "switchingSource": "0.5.1",
+  "desktopPort": 8783,
+  "androidPort": 18766,
+  "saveDirectory": "saves-0.6.0",
+  "backupSchema": 2,
+  "saveStorage": "local",
+  "fullExtractionBeforeServer": true,
+  "contentPipeline": true,
+  "remoteUpdates": false,
+  "privacyPolicyVersion": 1
+}

@@ -1,0 +1,7 @@
+[Unit]
+Description=Daily MapleBZ snapshot
+After=maplebz.service
+[Service]
+Type=oneshot
+ExecStart=/bin/bash @ROOT@/deploy/backup.sh
+UMask=0077

@@ -1,0 +1,15 @@
+/* 2.3.1 management functions, sized for the offline portrait WebView. */
+html,body{min-width:0}main,.page-shell,.card,.field,.field-grid{min-width:0}.status,.help,.page-heading p{overflow-wrap:anywhere}
+@media(max-width:760px){
+ .sidebar{position:sticky;top:0;padding:10px 12px 9px;z-index:20}.brand{display:block;padding:0 2px 8px;font-size:16px;line-height:1.4}.brand span{display:none}
+ .side-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:0;overflow:visible}.side-nav a{display:flex;align-items:center;justify-content:center;min-width:0;min-height:38px;padding:6px 2px;font-size:12px;border-radius:7px;white-space:nowrap}
+ .topbar{padding:8px 12px;min-height:48px;gap:6px}.topbar-status{display:none}.top-actions{width:100%;gap:8px;justify-content:space-between;min-width:0}.server-picker{flex:1;min-width:0;font-size:11px;gap:6px}.server-picker select{max-width:100%;width:100%;min-width:0;flex:1;min-height:38px;font-size:13px}.top-actions>button{padding:7px 9px;white-space:nowrap;font-size:12px}
+ main{padding:16px 12px 24px}.page-heading{margin-bottom:14px;gap:8px}h1{font-size:22px}.eyebrow{font-size:10px}.page-heading p{font-size:12px;margin-top:5px}.section-gap{margin-top:14px}.card{padding:14px;border-radius:11px}.card-header{gap:10px;flex-wrap:wrap}h2{font-size:17px}h3{font-size:14px}
+ .field-grid,.field-grid.two,.field-grid.four{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{font-size:12px}.field input,.field select,.field textarea{min-width:0;width:100%;min-height:44px;max-width:100%;font-size:16px;padding:9px}button{min-height:42px}.row{min-width:0;flex-wrap:wrap;gap:8px}.row>.field{min-width:0;flex:1 1 140px}
+ .tabbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:15px 0;gap:4px;overflow:visible}.tabbar button{min-width:0;padding:8px 3px;font-size:12px}
+ .save-bar{bottom:0;padding:9px;gap:7px;border-radius:10px}.save-bar>.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.save-bar button{min-width:0;padding:9px 4px;font-size:12px}.save-bar .status{font-size:12px}
+ .login-card{margin:6px auto;padding:20px 16px}.login-mark{margin-bottom:12px}.login-card h2{font-size:20px}.login-card form{gap:14px}.login-card .help{font-size:12px}
+ .module-link,.stat{padding:16px}.module-link .eyebrow{margin-bottom:8px}.stat strong{font-size:26px}.mobile-cards tr{padding:11px;gap:9px}.mobile-cards td{overflow-wrap:anywhere}.mobile-cards td input,.mobile-cards td select{max-width:100%}
+ .skill-row{padding:10px;gap:8px}.skill-row input{width:75px;flex-basis:75px}.item-row{gap:10px}.item-row button{min-width:60px;padding:8px}.seed-list .row{display:flex;flex-wrap:wrap}.round-row .field-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:350px){.brand{font-size:15px}.side-nav a{font-size:11px}.field-grid,.field-grid.two,.field-grid.four{grid-template-columns:minmax(0,1fr)}.card{padding:12px}.top-actions>button{font-size:11px;padding:7px 5px}}

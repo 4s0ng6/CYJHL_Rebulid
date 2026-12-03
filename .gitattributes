@@ -1,0 +1,3 @@
+# The content and resource manifests verify exact bytes on every platform.
+* -text
+*.zip binary

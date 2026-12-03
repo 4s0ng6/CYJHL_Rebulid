@@ -1,0 +1,311 @@
+const store = require("./store.cjs"),
+  T = require("./config/tables.json"),
+  W = require("./washing.cjs");
+const social = require("./config/social.json").tables,
+  constants = require("./config/constants.json"),
+  text = require("./config/skills-extra.json").text;
+const spouses = Object.values(social.Friend).filter(
+  (f) => f.type === 1 && T.npc[f.content],
+);
+function appearanceGrade(role) {
+  return require("./battle-runtime.cjs").player(role).getAppearance();
+}
+function catalog() {
+  return {
+    schools: Array.from({length:10},(_,id)=>({id,name:text[id===0?70:id===9?79:70+id]})),
+    seniorSchools: [{id:0,name:'无进阶门派'},{id:10,name:text[50035]},{id:11,name:text[50036]}],
+    appearances: Object.values(social.face)
+      .sort((a, b) => a.Score - b.Score)
+      .map((f) => ({
+        id: f.Score,
+        name: `${f.Score} · ${text[f.Man]} / ${text[f.Women]}`,
+      })),
+    spouses: spouses.map((f) => ({ id: f.content, name: text[f.name] })),
+  };
+}
+const fields = {
+  name: 1,
+  gender: 3,
+  strength: 7,
+  agility: 8,
+  bone: 9,
+  perception: 10,
+  hpBase: 11,
+  mpBase: 12,
+  attack: 15,
+  defense: 16,
+  luck: 17,
+  experience: 18,
+  age: 20,
+  evilness: 22,
+  potentials: 34,
+  coins: 35,
+  school: 23,
+};
+function edit(data) {
+  const current = store.get();
+  if (data.adminRevision !== (current.adminRevision || 0))
+    throw Error("管理属性已更新，请刷新后重试");
+  const changes = data.attributes || {},
+    skills = data.skills || {};
+  if (data.psych !== undefined && (!Number.isSafeInteger(data.psych) || data.psych < 0 || data.psych > 1e9))
+    throw Error('可用真元须为 0 至 1000000000 的整数');
+  if (data.resetMeridians !== undefined && typeof data.resetMeridians !== 'boolean')
+    throw Error('重置经脉参数无效');
+  if(data.progression!==undefined)require('./progression.cjs').validate(data.progression);
+  if(data.seniorSchool!==undefined&&![0,10,11].includes(data.seniorSchool))throw Error('进阶门派无效');
+  for (const [key, value] of Object.entries(changes)) {
+    if (!Object.hasOwn(fields, key) && key !== "gold") throw Error("未知属性");
+    if (key === "name") {
+      if (typeof value !== "string" || value.length < 1 || value.length > 16)
+        throw Error("名字须为1至16字");
+    } else if (
+      !Number.isFinite(value) ||
+      value < (key === "evilness" ? -1e9 : 0) ||
+      value > 1e9 ||
+      !Number.isInteger(value)
+    )
+      throw Error(
+        key === "evilness"
+          ? "善恶值须为 -1000000000 至 1000000000 的整数"
+          : "属性须为 0 至 1000000000 的整数",
+      );
+    if (key === "gender" && ![0, 1].includes(value)) throw Error("性别无效");
+    if (key === "school" && (value<0||value>9)) throw Error("所属门派无效");
+  }
+  for (const [id, lv] of Object.entries(skills))
+    if (
+      !Object.hasOwn(T.skill, id) ||
+      !Number.isInteger(lv) ||
+      lv < 0 ||
+      lv > 999
+    )
+      throw Error("武学等级须为 0 至 999，0 为未习得");
+  if (
+    data.realm !== undefined &&
+    (!Number.isInteger(data.realm) || data.realm < 0 || data.realm > 5)
+  )
+    throw Error("境界无效");
+  if (
+    data.appearanceGrade !== undefined &&
+    (!Number.isInteger(data.appearanceGrade) ||
+      !Object.hasOwn(social.face, data.appearanceGrade))
+  )
+    throw Error("容貌档位无效");
+  const spouse =
+    data.spouse !== undefined && spouses.find((f) => f.content === data.spouse);
+  if (data.spouse !== undefined && !spouse) throw Error("伴侣无效");
+  return require('./solo-battle.cjs').publicRole(store.update((role) => {
+    role.veinObj ||= [0, {}];
+    // The administrator's full reset includes the normally irreversible Dai meridian.
+    if (data.resetMeridians) role.veinObj[1] = {};
+    if (data.psych !== undefined) role.veinObj[0] = data.psych;
+    if(data.seniorSchool!==undefined)role.goodAndEvilData={prestige:0,contribution:0,...role.goodAndEvilData,type:data.seniorSchool};
+    for (const [id, lv] of Object.entries(skills)) {
+      role.adminSkillIDs ||= [];
+      role.adminSkillIDs = role.adminSkillIDs.filter((n) => n !== Number(id));
+      if (lv > 0 && require("./admin-skills.cjs").castable(id))
+        role.adminSkillIDs.push(Number(id));
+      if (lv === 0) {
+        delete role.skillMap[id];
+        delete role.skillGrasp?.skillGrasp?.[id];
+        continue;
+      }
+      role.skillMap[id] ||= [lv, 0, 999];
+      role.skillMap[id][0] = lv;
+      role.skillMap[id][1] = 0;
+    }
+    require("./skill-catalog.cjs").unlock(role);
+    require("./skill-loadout.cjs").normalize(role);
+    if (data.realm !== undefined) {
+      role.realm = data.realm;
+      role.baseValueAy[49] = data.realm;
+    }
+    for (const [key, value] of Object.entries(changes)) {
+      if (key === "gold") role.curGold = value;
+      else role.baseValueAy[fields[key]] = value;
+      if (["strength", "agility", "bone", "perception"].includes(key))
+        role.baseValueAy[fields[key] + 30] = value;
+    }
+    // Apply natural attributes before cultivation: a combined admin edit must
+    // observe the final pair, not a transient old-natural/new-blood value.
+    if(data.progression!==undefined)require('./progression.cjs').edit(role,data.progression);
+    require('./progression.cjs').updateMaxWisdom(role,{refresh:changes.perception!==undefined});
+    if (changes.hpBase !== undefined)
+      role.baseValueAy[27] = role.baseValueAy[28] = changes.hpBase;
+    if (changes.mpBase !== undefined) role.baseValueAy[29] = changes.mpBase;
+    if (data.appearanceGrade !== undefined) {
+      const b = role.baseValueAy,
+        grade = Number(data.appearanceGrade),
+        f = social.face[grade];
+      const offset = (b[39]??b[9]) * constants[17] - b[41] * constants[18];
+      const desired =
+        grade === 4
+          ? 100
+          : grade === 3
+            ? 100
+            : Math.floor((f.LowerLimit + f.TopLimit) / 2);
+      b[21] =
+        grade === 4
+          ? Math.max(100 + b[41], desired - offset)
+          : desired - offset;
+      if (grade === 3 && b[21] - b[41] >= 100) b[21] = 99 + b[41];
+      if (appearanceGrade(role) !== grade)
+        throw Error("当前根骨与死亡次数无法对应此容貌档位");
+    }
+    if (spouse) {
+      for (const id of Object.keys(role.friendPartners || {}))
+        if (social.Friend[id]?.type === 1) delete role.friendPartners[id];
+      role.friendPartners ||= {};
+      const caps = String(
+          social.Friend_attribute[spouse.content]?.levellimit || "500",
+        )
+          .split("|")
+          .map(Number),
+        max = Math.max(...caps);
+      role.friendPartners[spouse.id] = {
+        id: spouse.id,
+        type: 1,
+        s: 0,
+        fs: 1,
+        ln: caps.lastIndexOf(max),
+        lv: max,
+        currentLvLimit: max,
+        nextLvLimit: 0,
+        isBreak: 0,
+        favor: 100,
+        ws: { 0: (spouse.skill_single || []).slice(0, 1) },
+        dType: 0,
+        dData: {},
+        gt: 0,
+        ts: [],
+      };
+      role.marryObj ||= {};
+      Object.assign(role.marryObj, {
+        marryNpc: spouse.content,
+        proposeNpc: [spouse.content],
+        happinessNum: 100,
+      });
+      role.intimacyMap ||= {};
+      role.intimacyMap[spouse.content] = 100;
+      role.partnerAffinity ||= {};
+      role.partnerAffinity[spouse.content] = 100;
+    }
+    role.adminRevision = (role.adminRevision || 0) + 1;
+  }));
+}
+function equipment(id, attrs, revision) {
+  const r = store.get(),
+    row = r.PlayerEquip[id],
+    item = row && T.item[row[1]],
+    n = Object.keys(attrs || {}).length;
+  if (revision !== (r.adminRevision || 0))
+    throw Error("管理属性已更新，请刷新后重试");
+  if (
+    !row ||
+    row[0] !== 2 ||
+    !item ||
+    ![3, 4, 5].includes(n) ||
+    n !== Object.keys(row[2]).length
+  )
+    throw Error("请选择已有随机属性的装备，保持原属性条数");
+  if (r.forging?.sourceID == id) throw Error("装备正在重铸，请完成后再调整");
+  const allowed = W.pool(item, n).map((x) => x.key),
+    families = new Set();
+  for (const [key, value] of Object.entries(attrs)) {
+    if (!allowed.includes(key) || families.has(W.family(key)))
+      throw Error("属性种类无效或重复");
+    families.add(W.family(key));
+    const actual = key === "19" ? value?.[1] : value;
+    if (
+      !Number.isSafeInteger(actual) || actual < 1 || actual > 1e9
+    )
+      throw Error("实际属性须为 1 至 1000000000 的整数（原版随机属性最小为 1）");
+    if (
+      key === "19" &&
+      (!Array.isArray(value) ||
+        value.length !== 2 ||
+        !W.skills(item).includes(value[0]))
+    )
+      throw Error("武学属性不符合装备配置");
+  }
+  return require('./solo-battle.cjs').publicRole(store.update((role) => {
+    role.PlayerEquip[id][2] = Object.fromEntries(Object.entries(attrs).map(([key,value])=>[key,key==='19'?[value[0],W.actualOffset(item,n,key,value[1])]:W.actualOffset(item,n,key,value)]));
+    const sockets = role.PlayerEquip[id][3];
+    if (sockets && !Array.isArray(sockets)) role.PlayerEquip[id][3] = 0;
+    delete role.washEquip?.[id];
+    role.adminRevision = (role.adminRevision || 0) + 1;
+  }));
+}
+function equipmentCatalog(r) {
+  return Object.entries(r.PlayerEquip)
+    .filter(
+      ([, row]) =>
+        row[0] === 2 && [3, 4, 5].includes(Object.keys(row[2] || {}).length),
+    )
+    .map(([id, row]) => {
+      const item = T.item[row[1]],
+        n = Object.keys(row[2]).length,
+        L = require("./config/skills-extra.json").text;
+      return {
+        id,
+        itemID: item.ID,
+        name: L[item.Name] || String(item.ID),
+        attrs: Object.fromEntries(Object.entries(row[2]).map(([key,value])=>[key,key==='19'?[value[0],W.actualValue(item,n,key,value[1])]:W.actualValue(item,n,key,value)])),
+        options: W.pool(item, n).map((x) => ({
+          key: x.key,
+          name: W.label(x.key),
+          max: W.actualValue(item,n,x.key,0),
+        })),
+        skills: W.skills(item).map((id) => ({
+          id,
+          name: L[T.skill[id].Name] || String(id),
+        })),
+      };
+    });
+}
+function copy(sourceID, targetIDs, mode='all') {
+  if(!['all','backpack'].includes(mode))throw Error('复制模式无效');
+  const source = store.withRole(sourceID, () => store.get());
+  if (!Array.isArray(targetIDs) || !targetIDs.length || targetIDs.length > 500)
+    throw Error("请选择 1 至 500 个目标账号");
+  return [...new Set(targetIDs.map(String))].map((id) => {
+    try {
+      if (id === String(sourceID)) throw Error("不能复制给来源账号");
+      store.withRole(id, () =>
+        store.update((role) => {
+          if(mode==='backpack'){
+            require('./copy-backpack.cjs').copy(source,role);
+            role.adminRevision=(role.adminRevision||0)+1;
+            return;
+          }
+          const identity={roleID:role.roleID,serverID:role.serverID||1,revision:role.revision,adminRevision:(role.adminRevision||0)+1};
+          const account=role.baseValueAy[0],name=role.baseValueAy[1];
+          // Relationships belong to the target identity; session-bound battles
+          // cannot be copied into a different player's active team.
+          const privateKeys=['social','privateChats','crossPvp','crossPvpPending','localPvp','localRankWins',
+            'pvpWins','pvpLosses','pvpStreak','pvpSportsPoint'];
+          const privateState=Object.fromEntries(privateKeys.filter(key=>Object.hasOwn(role,key)).map(key=>[key,role[key]]));
+          for(const key of Object.keys(role))delete role[key];
+          Object.assign(role,structuredClone(source),identity);
+          role.baseValueAy[0]=account;role.baseValueAy[1]=name;
+          for(const key of privateKeys)delete role[key];
+          Object.assign(role,privateState);
+          for(const key of ['instanceRun','copyBattleStats','lastPvp','soloBattle'])delete role[key];
+          require("./skill-loadout.cjs").normalize(role);
+        }),
+      );
+      return { roleID: id, ok: true };
+    } catch (e) {
+      return { roleID: id, ok: false, error: e.message };
+    }
+  });
+}
+module.exports = {
+  edit,
+  equipment,
+  equipmentCatalog,
+  copy,
+  appearanceGrade,
+  catalog,
+};

@@ -1,0 +1,526 @@
+const store = require("./store.cjs"),
+  sys = require("./config/systems.json"),
+  T = require("./config/tables.json");
+const teams = new Map();
+let serial = 100;
+let peers = new Set();
+const lobbyMaps=new Set(Object.values(sys.copyconstant).map(c=>Number(c.id)));
+function teamOf(role) {
+  return [...teams.values()].find((t) => t.members.has(Number(role)));
+}
+function role(id) {
+  return store.withRole(id, () => store.get());
+}
+function member(id, t, shared = true) {
+  const r = role(id),
+    b = r.baseValueAy,
+    entity = require("./battle-runtime.cjs").player(r),
+    equipped = (slot) => {
+      const uid = r.equipments[slot],
+        row = r.PlayerEquip[uid];
+      return (
+        r.inheritObj?.[uid]?.[0] || (row?.[0] === 2 ? row[1] : Number(uid)) || 0
+      );
+    },
+    weapon = r.PlayerEquip[r.equipments[1]];
+  return {
+    RoleId: r.roleID,
+    RoleName: shared ? require('./realms.cjs').roleLabel(r) : b[1],
+    Ready: t?.ready.has(Number(id)) ? 1 : 0,
+    Online: [...peers].some((p) => p.roleID === Number(id)) ? 1 : 0,
+    MemberExtendData: {
+      roleSex: b[3],
+      roleHead: T.item[equipped(8)]?.equip || 0,
+      roleBody: T.item[equipped(9)]?.equip || 0,
+      roleWeapon: equipped(1),
+      roleTitle: r.equipTitle || 0,
+      WeaponSkinId: weapon?.[weapon[0] === 1 ? 2 : 4] || 0,
+      MakeUpID: r.titivateObj?.[5] || 0,
+      roleSchool: b[23],
+      roleSkillLevel: Math.max(...Object.values(r.skillMap).map((s) => s[0])),
+      roleAge: entity.getDisplayAge(),
+      baseGengu: entity.baseGengu,
+      numDeaths: b[41],
+      appearBase: b[21],
+      TotalGameTime: b[36],
+      NumStuffed: Math.ceil(entity.numStuffed) + 10000,
+      YoungTimes: require('./age-consumables.cjs').value(r),
+      TeamCopyPrivateProgress: 0,
+    },
+  };
+}
+function brief(t) {
+  return {
+    TeamId: t.id,
+    TeamLeaderId: t.leader,
+    TeamLeaderName: require('./realms.cjs').roleLabel(role(t.leader)),
+    TeamLength: t.members.size,
+    TeamCapacity: 4,
+    TeamProgress: t.killed.length,
+    TeamDeclaration: t.declaration,
+  };
+}
+function info(t) {
+  return {
+    TeamBrief: brief(t),
+    TeamMemberList: [...t.members].map((id) => member(id, t)),
+    ApplyInfoList: [...t.applicants].map((id) => ({
+      ApplyRoleId: id,
+      ApplyRoleName: require('./realms.cjs').roleLabel(role(id)),
+      ApplyTime: Date.now(),
+      ApplyAnswer: 0,
+      RoleSkillLevel: 600,
+    })),
+    RoleSlot: [...t.members].map((id, i) => ({ RoleId: id, RoleSlot: i + 1 })),
+    KilledNpc: t.killed,
+    OpenedGear: t.gears,
+    TeamTianJiLockData: {
+      currentGearId: t.tianjiOperator ? t.tianjiCurrentGear : 0,
+      operatorId: t.tianjiOperator || 0,
+      operatorName: t.tianjiOperator
+        ? require('./realms.cjs').roleLabel(role(t.tianjiOperator))
+        : "",
+      tianJiLock: require("./tianji-locks.cjs").rows(t),
+    },
+    MapGearList: require('./pillar-gears.cjs').rows(t),
+    FiveLinesDiagramData: require("./five-elements.cjs").data(t),
+    eightDiagramsInfo: require("./bagua.cjs").data(t),
+    PickedList: [],
+    exploreBoxInfo: require('./shadow-valley.cjs').boxData(t),
+    statueInfo: require('./shadow-valley.cjs').statueData(t),
+    exchangeInfo: require('./dungeon-exchange.cjs').remaining(t),
+  };
+}
+function sendRole(id, name, data) {
+  for (const p of peers) if (p.roleID === Number(id)) p.send(name, data);
+}
+function broadcast(t, name, data) {
+  for (const id of t.members) sendRole(id, name, data);
+}
+function sync(t) {
+  t.appearanceSignatures = Object.fromEntries(
+    [...t.members].map((id) => [id, appearanceSignature(id)]),
+  );
+  broadcast(t, "TeamInfo", info(t));
+  for (const id of t.members) updateSceneTeam(id, t);
+}
+function appearanceSignature(id) {
+  const r = role(id);
+  return JSON.stringify([
+    r.equipments,
+    r.inheritObj,
+    r.titivateObj,
+    [3, 20, 21, 23, 39, 41, 42].map((i) => r.baseValueAy[i]),
+    r.PlayerEquip[r.equipments[1]],
+  ]);
+}
+function refreshAppearance(id) {
+  const t = teamOf(id);
+  if (t && t.appearanceSignatures?.[id] !== appearanceSignature(id)) sync(t);
+}
+function updateSceneTeam(id, t) {
+  for (const peer of peers)
+    if((peer.serverID||1)===(role(id).serverID||1)||t?.members.has(peer.roleID))
+    peer.send("SceneRoleTeamUpdate", {
+      RoleId: Number(id),
+      TeamId: t?.id || 0,
+      TeamLeaderFlag: t?.leader === Number(id) ? 1 : 0,
+    });
+}
+function login(c) {
+  const t = teamOf(c.roleID);
+  c.send("LoginRes", {
+    Ret: 0,
+    teamId: t?.id || 0,
+    CopyPreInfo: Object.values(sys.copyconstant)
+      .filter((x) => x.type !== 99)
+      .map((x) => ({
+        CopyType: x.type,
+        teamCopyLeftCount: 99,
+        teamCopyPrivateProgress: 0,
+      })),
+  });
+  if (t) c.send("TeamInfo", info(t));
+  c.send('WuLinPostAddr',{wuLinPostAddr:'/online/tournament'});
+}
+function join(t, id) {
+  if (teamOf(id) || t.members.size >= 4) return false;
+  t.members.add(Number(id));
+  t.applicants.delete(Number(id));
+  sync(t);
+  return true;
+}
+function leave(t, id, reason = 2) {
+  if(t.soloBattles)delete t.soloBattles[id];
+  if (t.entered && t.copyType === 5) require('./dungeon-exchange.cjs').clear(t, id, items => sendRole(id, 'ItemConsumeNotify', { ItemInfoList: items }));
+  if (t.tianjiOperator === id) t.tianjiOperator = 0;
+  t.members.delete(id);
+  t.ready.delete(id);
+  updateSceneTeam(id, null);
+  sendRole(id, "QuitTeamNotify", {
+    Reason: reason,
+    LeaderName: require('./realms.cjs').roleLabel(role(t.leader)),
+  });
+  if (!t.members.size) teams.delete(t.id);
+  else {
+    if (t.leader === id) t.leader = [...t.members][0];
+    sync(t);
+  }
+}
+function sceneInfo(c) {
+  const team = teamOf(c.roleID),m = member(c.roleID, team, !!team?.entered&&dungeonScene(c)),
+    d = m.MemberExtendData;
+  return {
+    sceneRoleInfo: {
+      ...d,
+      roleID: c.roleID,
+      roleName: m.RoleName,
+      TeamId: teamOf(c.roleID)?.id || 0,
+      TeamLeaderFlag: teamOf(c.roleID)?.leader === c.roleID ? 1 : 0,
+    },
+    mapPosX: c.x || 0,
+    mapPosY: c.y || 0,
+  };
+}
+function dungeonScene(c){return !lobbyMaps.has(c.scene)&&require('./config/battle-config.json').tables.map[c.scene]?.type1===2;}
+function sameScene(a,b){
+  if(!a.scene||a.scene!==b.scene)return false;
+  const isDungeon=dungeonScene(a);
+  if(!isDungeon)return (a.serverID||1)===(b.serverID||1);
+  const ta=teamOf(a.roleID),tb=teamOf(b.roleID);
+  return !!ta&&ta===tb&&ta.entered;
+}
+function leaveScene(c){
+  for(const p of peers)if(p!==c&&sameScene(p,c))p.send('LeaveMapNotify',{roleId:c.roleID,sceneId:c.scene});
+  c.scene=0;
+}
+function enter(c, map, x, y) {
+  const oldMap=c.scene;
+  leaveScene(c);
+  c.scene = Number(map);
+  const team=teamOf(c.roleID);
+  if(team){team.occupiedMaps=new Set([...peers].filter(p=>p!==c&&team.members.has(p.roleID)).map(p=>p.scene));require('./shadow-valley.cjs').enter(team,c,c.scene,oldMap,broadcast);}
+  c.x = Number(x) || 0;
+  c.y = Number(y) || 0;
+  c.send("EnterMapRes", { ret: 0, MapId: c.scene });
+  c.send("EnterMapNotify", {
+    mapId: c.scene,
+    sceneId: c.scene,
+    scenePosX: c.x,
+    scenePosY: c.y,
+  });
+  c.send("MapRoleInfoNotify", {
+    mapRoleInfo: [...peers]
+      .filter((p) => p !== c && sameScene(p,c))
+      .map(sceneInfo),
+  });
+  for (const p of peers)
+    if (p !== c && sameScene(p,c))
+      p.send("MapRoleInfoNotify", { mapRoleInfo: [sceneInfo(c)] });
+}
+function handle(c, name, d, clients) {
+  peers = clients;
+  const t = teamOf(c.roleID),
+    id = c.roleID;
+  if(require('./shadow-valley.cjs').handle(c,name,d,t,broadcast))return true;
+  switch (name) {
+    case "CreateTeamReq":
+      if (t) {
+        c.send("CreateTeamRes", { Ret: 1 });
+        return true;
+      }
+      {
+        const n = {
+          id: ++serial,
+          leader: id,
+          members: new Set([id]),
+          ready: new Set(),
+          applicants: new Set(),
+          declaration: "一起闯荡江湖",
+          killed: [],
+          gears: [],
+          bosses: {},
+          copyType: c.copyType || 1,
+        };
+        teams.set(n.id, n);
+        c.send("CreateTeamRes", { Ret: 0, TeamId: n.id });
+        sync(n);
+      }
+      return true;
+    case "SceneTeamBriefReq":
+      c.send("SceneTeamBriefRes", {
+        Ret: 0,
+        TeamBriefList: [...teams.values()].map(brief),
+      });
+      return true;
+    case "JoinTeamReq": {
+      const n = teams.get(Number(d.TeamId));
+      if (!n || t || n.members.size >= 4) {
+        c.send("JoinTeamRes", { Ret: 1 });
+        return true;
+      }
+      const existing = n.applicants.has(id);
+      n.applicants.add(id);
+      c.send("JoinTeamRes", { Ret: 0 });
+      if (!existing)
+        sendRole(n.leader, "ApplyInfo", {
+          ApplyRoleId: id,
+          ApplyRoleName: require('./realms.cjs').roleLabel(role(id)),
+          ApplyTime: Date.now(),
+          ApplyAnswer: 0,
+          RoleSkillLevel: 600,
+          RoleSchool: role(id).baseValueAy[23],
+        });
+      return true;
+    }
+    case "HandleApplyJoinTeamReq": {
+      if (!t || t.leader !== id || !t.applicants.has(Number(d.RoleId))) {
+        c.send("HandleApplyJoinTeamRes", { Ret: 1 });
+        return true;
+      }
+      // Original ApplyRender binds the Y (accept) button to Operator 0.
+      if (Number(d.Operator) === 0) {
+        if (!join(t, Number(d.RoleId))) {
+          c.send("HandleApplyJoinTeamRes", { Ret: 1, RoleId: d.RoleId });
+          return true;
+        }
+      } else t.applicants.delete(Number(d.RoleId));
+      c.send("HandleApplyJoinTeamRes", { Ret: 0, RoleId: d.RoleId });
+      sendRole(Number(d.RoleId), "ApplyJoinTeamAnswer", {
+        Operator: d.Operator,
+        LeaderName: require('./realms.cjs').roleLabel(role(id)),
+      });
+      return true;
+    }
+    case "InviteJoinTeamReq": {
+      const target = Number(d.TargetRoleId),
+        ok =
+          t &&
+          t.leader === id &&
+          t.members.size < 4 &&
+          !teamOf(target) &&
+          [...peers].some((p) => p.roleID === target);
+      if (ok) {
+        t.invites ||= new Set();
+        t.invites.add(target);
+        sendRole(Number(d.TargetRoleId), "InviteJoinTeamNotify", {
+          TeamBrief: brief(t),
+        });
+      }
+      c.send("InviteJoinTeamRes", { Ret: ok ? 0 : 1 });
+      return true;
+    }
+    case "AnswerInviteJoinTeamReq": {
+      const n = teams.get(Number(d.TeamId)),
+        invited = n?.invites?.delete(id),
+        ok =
+          invited &&
+          (Number(d.Answer) === 1 || (Number(d.Answer) === 0 && join(n, id)));
+      c.send("AnswerInviteJoinTeamRes", { Ret: ok ? 0 : 1 });
+      if (ok)
+        sendRole(n.leader, "AnswerInviteJoinTeamNotify", {
+          Answer: Number(d.Answer) === 0 ? 1 : 0,
+          RoleName: require('./realms.cjs').roleLabel(role(id)),
+        });
+      return true;
+    }
+    case "QuitTeamReq":
+      if (t) leave(t, id);
+      c.send("QuitTeamRes", { Ret: 0 });
+      return true;
+    case "KickOutTeamReq":
+      if (t && t.leader === id && t.members.has(Number(d.KickOutRoleId)) && Number(d.KickOutRoleId) !== id)
+        leave(t, Number(d.KickOutRoleId));
+      c.send("KickOutTeamRes", { Ret: 0 });
+      return true;
+    case "SetTeamDeclarationReq":
+      if (t && t.leader === id) {
+        t.declaration = String(d.Declaration || "").slice(0, 100);
+        broadcast(t, "TeamDeclarationUpdate", { Declaration: t.declaration });
+      }
+      c.send("SetTeamDeclarationRes", { Ret: 0 });
+      return true;
+    case "SetRoleSlotReq":
+      if (t) broadcast(t, "RoleSlotUpdate", { RoleSlot: d.RoleSlot });
+      return true;
+    case "TeamReadyReq":
+      if (t) {
+        if (Number(d.Ready) === 1) t.ready.add(id);
+        else t.ready.delete(id);
+        broadcast(t, "TeamMemberUpdate", {
+          UpdateType: 8,
+          TeamMember: member(id, t),
+        });
+      }
+      c.send("TeamReadyRes", { Ret: t ? 0 : 1 });
+      return true;
+    case "OpenTeamCopyReq": {
+      if (!t || t.leader !== id) {
+        c.send("OpenTeamCopyRes", { Ret: 1 });
+        return true;
+      }
+      const cfg = Object.values(sys.copyconstant).find(
+        (x) => x.type === c.copyType && x.type !== 99,
+      );
+      if (!cfg) {
+        c.send("OpenTeamCopyRes", { Ret: 1 });
+        return true;
+      }
+      if (t.copyType !== cfg.type) {
+        t.copyType = cfg.type;
+        t.killed = [];
+        t.gears = [];
+        t.tianjiLocks = {};
+        t.tianjiOperator = 0;
+        t.bagua = null;
+        t.statueInfo = null;
+        t.skillExchanges = null;
+        t.exploreBoxes = null;
+        t.pendingVines = {};
+        t.fiveElements = null;
+        t.bosses = {};
+        t.groupBattle = null;t.soloBattles={};
+        t.entered = false;
+        t.epoch = Date.now();
+      }
+      const [item, n] = cfg.item;
+      if (!t.entered) {
+        if ([...t.members].some((id) => (role(id).itemObj[item] || 0) < n)) {
+          c.send("OpenTeamCopyRes", { Ret: 1 });
+          return true;
+        }
+        store.updateMany([...t.members],roles=>{
+          for(const role of Object.values(roles)){
+            if((role.itemObj[item]||0)<n)throw Error('副本门票不足');
+            role.itemObj[item]-=n;
+          }
+        });
+        for (const id of t.members) {
+          sendRole(id, "ItemConsumeNotify", {
+            ItemInfoList: [{ ItemId: item, ItemCount: n }],
+          });
+        }
+        t.entered = true;
+      }
+      c.send("OpenTeamCopyRes", { Ret: 0 });
+      sync(t);
+      for (const p of peers)
+        if (t.members.has(p.roleID)) enter(p, cfg.entrance, ...cfg.coordinate);
+      return true;
+    }
+    case "EnterTeamMapReq":
+      if (t) {
+        c.send("EnterTeamMapRes", { Ret: 0 });
+        enter(c, d.mapId, d.mapPosX, d.mapPosY);
+      }
+      return true;
+    case "ResetTeamCopyPrivateProgressReq":
+      if (t && t.leader === id) {
+        t.killed = [];
+        t.gears = [];
+        t.tianjiLocks = {};
+        t.tianjiOperator = 0;
+        t.bagua = null;
+        t.statueInfo = null;
+        t.exploreBoxes = null;
+        t.pendingVines = {};
+        t.fiveElements = null;
+        t.bosses = {};
+        t.groupBattle = null;t.soloBattles={};
+        t.entered = false;
+        t.epoch = Date.now();
+        sync(t);
+      }
+      c.send("ResetTeamCopyPrivateProgressRes", { Ret: 0 });
+      return true;
+    case "OpenGearReq": {
+      const gear = Object.values(sys.gear).find(
+        (g) =>
+          Number(g.id) === Number(d.gearId) ||
+          Number(g.replace) === Number(d.gearId),
+      );
+      const allowed =
+        t &&
+        gear &&
+        (gear.type === 6
+          ? require("./tianji-locks.cjs").skip(t, c, gear, broadcast)
+          : gear.type === 13
+          ? require('./shadow-valley.cjs').openGear(t,c,gear,broadcast)
+          : gear.type === 2
+          ? require('./pillar-gears.cjs').open(t,c,gear,broadcast)
+          : gear.type === 11
+          ? t.bagua?.status.every((s) => s === 1)
+          : [4, 5, 9].includes(gear.type)
+            ? gear.parameter.some((n) => t.killed.includes(n))
+            : gear.type !== 6);
+      if (allowed && allowed!=='encounter' && !t.gears.includes(gear.id)) {
+        t.gears.push(gear.id);
+        broadcast(t, "OpenGearNotify", { gearId: gear.id, roleId: id });
+      }
+      c.send("OpenGearRes", { Ret: allowed ? 0 : 10197 });
+      return true;
+    }
+    case "OpenTianJiKeyHoleReq":
+      require("./tianji-locks.cjs").open(t, c, d, broadcast);
+      return true;
+    case "OpenFiveLinesDiagramReq":
+    case "UploadPathSegmentReq":
+    case "GearStatusSetReq":
+      return require("./five-elements.cjs").handle(t, c, name, d, broadcast);
+    case "EightDiagramsActivateReq":
+      if (t) require("./bagua.cjs").open(t, c, d, broadcast);
+      return true;
+    case "QuitTeamCopyReq": {
+      const cfg = Object.values(sys.copyconstant).find(
+        (x) => x.type === (t?.copyType || 1),
+      );
+      c.send("QuitTeamCopyRes", { Ret: 0 });
+      enter(c, cfg.id, ...cfg.point);
+      if (t) {
+        if (t.groupBattle?.players[id]) t.groupBattle.escaped.add(String(id));
+        if(t.soloBattles)delete t.soloBattles[id];
+        leave(t, id);
+      }
+      return true;
+    }
+    case "MapJamStatusReq": {
+      const cfg = Object.values(sys.copyconstant).find(
+        (x) => x.type === (c.copyType || 1),
+      );
+      c.send("MapJamStatusRes", {
+        ret: 0,
+        mapJamInfo: [
+          { sceneID: cfg.id, status: 1, RoleCount: peers.size, RoleLimit: 100 },
+        ],
+      });
+      return true;
+    }
+    case "EnterMapReq":
+      enter(c, d.sceneId, d.mapPosX, d.mapPosY);
+      return true;
+    default:
+      return false;
+  }
+}
+function setPeers(clients) {
+  peers = clients;
+}
+module.exports = {
+  handle,
+  login,
+  setPeers,
+  teamOf,
+  teams,
+  sendRole,
+  broadcast,
+  info,
+  member,
+  refreshAppearance,
+  enter,
+  sameScene,
+  leaveScene,
+};
+// Dungeon teams belong to the shared service. Their members retain their own
+// immutable home server; only this boundary permits multi-server transactions.
+for(const [name,fn] of Object.entries(module.exports))
+  if(typeof fn==='function')module.exports[name]=(...args)=>store.withGlobal(()=>fn(...args));

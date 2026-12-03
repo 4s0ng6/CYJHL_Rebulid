@@ -1,0 +1,11 @@
+const fs=require('fs'),path=require('path'),crypto=require('crypto'),{Readable}=require('stream'),{pipeline}=require('stream/promises');
+const dir=path.resolve(__dirname,'../../../ori/toolchain/android'),meta=require(path.join(dir,'metadata.json'));
+async function download(name,url,checksum,algorithm='sha256'){
+ const out=path.join(dir,name);if(fs.existsSync(out)&&(!checksum||crypto.createHash(algorithm).update(fs.readFileSync(out)).digest('hex')===checksum))return console.log('cached',name);
+ await new Promise((resolve,reject)=>{const child=require('child_process').spawn('curl.exe',['--fail','--location','--silent','--show-error','--retry','2','--max-time','600','--output',out+'.part',url],{stdio:['ignore','ignore','pipe']});let err='';child.stderr.on('data',b=>err+=b);child.on('error',reject);child.on('exit',code=>code?reject(Error(name+' '+err)):resolve());});if(checksum&&crypto.createHash(algorithm).update(fs.readFileSync(out+'.part')).digest('hex')!==checksum)throw Error('Checksum mismatch '+name);fs.renameSync(out+'.part',out);console.log('downloaded',name,fs.statSync(out).size);
+}
+(async()=>{const xml=await fetch('https://dl.google.com/android/repository/repository2-1.xml').then(r=>r.text());fs.writeFileSync(path.join(dir,'repository.xml'),xml);
+ const sdk=[];for(const id of ['build-tools;35.0.0','platforms;android-35','platform-tools']){const section=xml.match(new RegExp('<remotePackage path="'+id+'"[\\s\\S]*?</remotePackage>'))?.[0];if(!section)throw Error('Missing SDK '+id);const archives=[...section.matchAll(/<archive>[\s\S]*?<\/archive>/g)].map(x=>x[0]);const a=archives.find(x=>x.includes('<host-os>windows</host-os>'))||archives.find(x=>!x.includes('<host-os>'));const file=a.match(/<url>(.*?)<\/url>/)[1],hash=a.match(/<checksum[^>]*>(.*?)<\/checksum>/)[1];sdk.push({id,file,sha1:hash,url:'https://dl.google.com/android/repository/'+file});}
+ fs.writeFileSync(path.join(dir,'sdk.json'),JSON.stringify(sdk,null,2));console.log(sdk);
+ await Promise.all([download('node-mobile.zip',meta.node.assets.find(a=>a.name.endsWith('android.zip')).browser_download_url),download('zig.zip',meta.zig.tarball,meta.zig.shasum),download('jdk.zip',meta.java.link,meta.java.checksum),...sdk.map(a=>download(a.file,a.url,a.sha1,'sha1'))]);
+})().catch(e=>{console.error(e);process.exitCode=1;});

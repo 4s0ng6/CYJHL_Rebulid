@@ -1,0 +1,629 @@
+const store = require("../store.cjs"),
+  R = require("./state.cjs"),
+  battle = require("./battle.cjs"),
+  { B } = R;
+const names = new Set([
+  ...require("./commerce.cjs").names,
+  "getRogueData",
+  "startRogueExplore",
+  "lastTimeRogueExplore",
+  "endRogueExplore",
+  "temporarilyRogue",
+  "rogueInitDataOption",
+  "rogueStartTurnRefresh",
+  "rgSycnWaitData",
+  "rogueEnterFloor",
+  "rogueLeaveHideFloor",
+  "enterRoguePVEBattle",
+  "beginRoguePVEBattle",
+  "roguePveBattleResult",
+  "rogueStoreTrunkEnd",
+  "rogueEventOption",
+  "rogueBuyStore",
+  "rgEquipWeapon",
+  "rgEquipSkill",
+  "rgUseItem",
+  "rgChangeSkillKnack",
+  "rogueFloorBuff",
+  "rogueOutfitting",
+  "rogueRefreshValuables",
+  "rogueStoreRefresh",
+  "rogueGoldStoreRefresh",
+  "rogueBuyGoldStore",
+  "rogueGatherItems",
+  "rogueRobStore",
+  "rogueAcceptTask",
+  "getRogueFinishTaskAward",
+  "ChallengeRoguePVP",
+  "NewRoguePVPBattleResult",
+  "rgLookOther",
+  "rogueFindFriendByID",
+]);
+function rpc(method, p = {}) {
+  const marked=data=>({localSpecialBattleID:p.localSpecialBattleID,localSpecialBattleRequestID:p.localSpecialBattleRequestID,...data});
+  const records = require("./records.cjs");
+  const recordResponse = records.rpc(method);
+  if (recordResponse) return recordResponse;
+  const progression = require("./progression.cjs").rpc(method, p);
+  if (progression) return progression;
+  if (!names.has(method)) return null;
+  const r = store.get(),
+    run = r.rogueRun,
+    id = store.roleID();
+  if (method === "getRogueData")
+    return {
+      eRet: 1,
+      levelId: run?.levelId || 1,
+      floor: run?.mapData.f || 0,
+      pointId: run?.mapData.td.pId || 0,
+      enterCount: records.quota(r),
+      unlockLevelIds: Object.keys(B.rogue_level).map(Number),
+      isRecord: run ? 1 : 0,
+      buyAwardsCount: 0,
+      isTalentUpLv: false,
+      rgSeason: require("./progression.cjs").season,
+      rgTXId: 0,
+      endTime: Math.floor(Date.now() / 1000) + 31536000,
+    };
+  if (method === "startRogueExplore") {
+    const level = Number(p.levelId);
+    const levelConfig = B.rogue_level[level];
+    if (!levelConfig) return { eRet: 0 };
+    if (run) return { eRet: 0, message: "请先继续或结束当前探索" };
+    const freeEntry = Number(levelConfig.times) === 0;
+    if (!freeEntry && !records.quota(r))
+      return { eRet: 0, message: "本周挑战次数已用尽" };
+    store.update((r) => {
+      if (!freeEntry) records.consume(r);
+      r.rogueRun = R.create(r, level);
+    });
+    battle.battles.delete(id);
+    return R.payload(store.get().rogueRun);
+  }
+  if (!run) return ['beginRoguePVEBattle','roguePveBattleResult','NewRoguePVPBattleResult'].includes(method)
+    ? battle.rejected(p) : marked({ eRet: 0, message: "请先开始无量天机探索" });
+  if (method === 'rgUseItem') return require('./consumables.cjs').rpc(method,p);
+  if (
+    (require("./commerce.cjs").names.has(method) ||
+      ["rogueBuyStore", "rogueStoreRefresh"].includes(method)) &&
+    battle.isCurrent(battle.battles.get(id)) &&
+    !battle.battles.get(id).bs.over
+  )
+    return { eRet: 0, message: "请先结束当前战斗" };
+  if (method === "lastTimeRogueExplore") {const changed=R.prepare(run,r),updated=R.migrateStartingBooks(run,r);if(changed||updated)store.update(r=>r.rogueRun=run);return R.payload(run);}
+  if (method === "ChallengeRoguePVP") return marked(battle.beginPvp(id, run,p));
+  if (method === "rgLookOther") {
+    if (R.trunk(run)?.type !== 6001) return {eRet:0};
+    const opponent = require("./pvp.cjs").opponent(id, run);
+    return {eRet:1,...require("../battle-runtime.cjs").snapshot(opponent)};
+  }
+  if (method === "rogueFindFriendByID") {
+    if (R.trunk(run)?.type !== 6001) return {eRet:0};
+    const P=require("./pvp.cjs");
+    return {eRet:1,roleInfo:P.appearance(P.opponent(id,run))};
+  }
+  if (method === "NewRoguePVPBattleResult") {
+    const result = battle.replayPvp(id, p);
+    if (result.eRet !== 1) return marked(result);
+    return rpc("roguePveBattleResult", {npcID: run.mapData.td.n,localSpecialBattleID:p.localSpecialBattleID});
+  }
+  if (method === "temporarilyRogue") {battle.battles.delete(id);return { eRet: 1 };}
+  if (method === "endRogueExplore") {
+    const endData = run.placeId ? R.endData(run) : {};
+    store.update((r) => {
+      if (run.placeId) records.save(r, run, endData);
+      delete r.rogueRun;
+    });
+    battle.battles.delete(id);
+    return { eRet: 1, endData,delTaskIds:[...(run.quests?.accepted||[]),...Object.keys(run.quests?.finished||{}).map(Number)] };
+  }
+  if (method === "enterRoguePVEBattle") {
+    const quest=require('./adventures.cjs').battleTask(run,Number(p.npcID));
+    if(quest){const result=battle.begin(id,run,Number(p.npcID),0,p.localSpecialBattleRequestID);if(result.eRet===1)battle.battles.get(id).questTaskID=quest.TaskID;return marked(result);}
+    return Number(p.npcID) === run.mapData.td.n &&
+      run.mapData.td.fs &&
+      !run.mapData.ps.includes(run.mapData.td.pId)
+      ? marked(battle.begin(id, run, Number(p.npcID), Number(p.outwitSkill) || 0,p.localSpecialBattleRequestID))
+      : marked({ eRet: 0 });
+  }
+  if (method === "beginRoguePVEBattle") return marked(battle.action(id, p));
+  if (method === "roguePveBattleResult") {
+    const f = battle.battles.get(id);
+    if(!battle.matches(f,p))return battle.rejected(p);
+    if (!f || f.npcID !== Number(p.npcID) || !f.bs.over || f.settled)
+      return marked({ eRet: 0 });
+    f.settled = true;
+    const win =
+      !f.bs.esced && String(f.bs.finTarget) === String(f.bs.entityA.battleID);
+    const turn=f.bs.turn+1, response = { eRet: 1,localSpecialBattleID:f.localSpecialBattleID, npcID: f.npcID, win };
+    store.update((r) => {
+      // The live battle owns its run until completion; persist that snapshot.
+      r.rogueRun = f.run;
+      r.rogueRun.fightCount++;
+      Object.assign(response, R.current(f.run));
+      if(f.questTaskID){const q=require('./adventures.cjs').state(f.run);if(win)q.won=[...new Set([...q.won,f.npcID])];else f.run.role.baseValueAy.splice(27,3,...f.startVitals);response.note={rogueCh:R.delta(f.run)};return;}
+      if (win) {
+        const upgrade = require("./effects.cjs").upgrade(f.run, f.bs);
+        response.treasureUpgrades = upgrade.upgrades;
+        response.upgradeTreasure = upgrade.changed;
+        Object.assign(response, require("./events.cjs").afterWin(f.run));
+        response.rewardArray = {
+          ...response.rewardArray,
+          ...R.complete(f.run,{turn},response),
+        };
+      }
+      response.note = {
+        rogueCh: { ...R.delta(f.run), ...response.note?.rogueCh, trch: {...f.run.role.treasure, ...response.upgradeTreasure} },
+      };
+      const last =
+        win &&
+        !Object.values(f.run.mapData.md)
+          .flat()
+          .some((o) =>
+            B.rogue_point[Object.keys(o)[0]].unlock.includes(
+              f.run.mapData.td.pId,
+            ),
+          ) &&
+        f.run.mapData.f === B.rogue_level[f.run.levelId].floor;
+      const node = R.trunk(f.run);
+      const optionalFailure = !win && (node?.fail > 0 && node.fail < 100 || node?.type === 7001);
+      if (optionalFailure) {
+        const b = f.run.role.baseValueAy, before = f.startVitals || b.slice(27,30);
+        b[27] = Math.max(1, Math.floor(before[0] * (1 - (node.fail || 10) / 100)));
+        b[28] = before[1]; b[29] = before[2];
+        delete f.run.pendingEvent;
+        f.run.mapData.ps.push(f.run.mapData.td.pId);
+        f.run.mapData.td.fs = 0;
+        response.optionalFailure = true;
+        response.note.rogueCh = R.delta(f.run);
+      }
+      if ((!win && !optionalFailure) || last) {
+        response.endData = R.endData(f.run, win, f.npcID, turn);
+        records.save(r, f.run, response.endData);
+        delete r.rogueRun;
+      }
+    });
+    return response;
+  }
+  if(method==='rgChangeSkillKnack'&&!require('../skill-knack-rules.cjs').validateSlots(run.role,Number(p.skillId),p.knackIds,{partial:true}))
+    return {eRet:0,message:'尚未取得对应口诀或品质不足'};
+  let response;
+  store.update((r) => {
+    const s = r.rogueRun,
+      role = s.role,
+      b = role.baseValueAy;
+    response = R.current(s);
+    switch (method) {
+      case "rogueRobStore":
+        if(R.trunk(s)?.type!==5001||s.mapData.ps.includes(s.mapData.td.pId)||s.mapData.td.fs){response={eRet:0,message:'此处不可抢劫'};break;}
+        s.mapData.td.fs=1;s.mapData.td.eI=0;s.robbery=true;
+        break;
+      case "rogueInitDataOption": {
+        if(R.migrateStartingBooks(s,r)){response={eRet:4,message:'初始第四门已按天赋修正，请重新进入无量选择；未消耗刷新次数'};break;}
+        if (Number(p.type) !== s.initState) {
+          response = { eRet: 4 };
+          break;
+        }
+        if (s.initState === 1) {
+          const option = s.initData[Number(p.optionId)];
+          if (!option) {
+            response = { eRet: 5 };
+            break;
+          }
+          const skch = {};
+          for (const book of option.slice(1))
+            Object.assign(skch, R.learn(s, book));
+          const weapon = option[0];
+          if (weapon) {
+            role.PlayerEquip[weapon] = [1, 1, 0];
+            role.equipments[1] = weapon;
+          }
+          for (const book of option.slice(1)) {
+            const main = require('./skills.cjs').current(role,B.rogue_book[book].skill[0]),
+              type = B.skill[main].Type;
+            role.WeapToSkill[type] = main;
+          }
+          s.initState = 2;
+          s.initData = Object.values(B.rogue_career)
+            .filter((c) =>
+              c.season.some(
+                (season) => season <= require("./progression.cjs").season,
+              ),
+            )
+            .map((c) => c.id);
+          response = {
+            ...response,
+            equipObj: role.PlayerEquip,
+            equipments: role.equipments,
+            booksObj: role.books,
+            WeapToSkill: role.WeapToSkill,
+            note: { rogueCh: { skch, skrl: role.skillGrasp.skillGrasp } },
+          };
+        } else {
+          const career = Number(p.optionId);
+          if (!s.initData.includes(career)) {
+            response = { eRet: 6 };
+            break;
+          }
+          R.career(s, career);
+          s.initState = 3;
+          s.initData = [];
+          s.placeId = career;
+          if (role.talentMap.initialLoot > 0) {
+            const choices = [];
+            for (let i=0;i<3;i++) { const x=R.loot(s,1,[],choices); if (x!==null) choices.push(x); }
+            if (choices.length) s.mapData.td.zd.push(choices);
+          }
+          response.placeId = career;
+          response.equipObj = role.PlayerEquip;
+          response.equipments = role.equipments;
+          response.note = {
+            rogueCh: {
+              attrch: {
+                career: b[50],
+                armStrong: b[7],
+                shenFa: b[8],
+                bone: b[9],
+                savvy: b[10],
+                hpbase: b[11],
+                mpbase: b[12],
+                hitChBase: b[13],
+                dodgeBase: b[14],
+                atkBase: b[15],
+                defenseBase: b[16],
+                luck: b[17],
+                exp: b[18],
+                appearBase: b[21],
+                school: b[23],
+                ageBase: b[20],
+                escapeChBase: b[19],
+                hungerBase: b[24],
+                thirstBase: b[25],
+                nsResistBase: b[26],
+                curhp: b[27],
+                hplmt: b[28],
+                curmp: b[29],
+              },
+              ivch: role.itemObj,
+              trch: role.treasure,
+              eco: { coins: b[35] },
+            },
+          };
+        }
+        response.initState = s.initState;
+        response.initData = s.initData;
+        break;
+      }
+      case "rogueStartTurnRefresh":
+        if (s.initState !== 1) {
+          response = { eRet: 0 };
+          break;
+        }
+        if (!(s.startBookNum > 0)) {
+          response = { eRet: 0, message: "初始武学刷新次数已用尽" };
+          break;
+        }
+        s.startBookNum--;
+        s.initData = R.options(r, role.talentMap.secretNum);
+        response.initData = s.initData;
+        response.startBookNum = s.startBookNum;
+        break;
+      case "rogueRefreshValuables": {
+        const old = s.mapData.td.zd[0];
+        if (!old?.length) {
+          response = { eRet: 0, message: "当前没有待选战利品" };
+          break;
+        }
+        const price =
+          s.freeRefreshNum > 0 ? 0 : require("../config/constants.json")[513];
+        const ticket = require("../config/constants.json")[547];
+        if (price && !(r.itemObj[ticket] > 0) && r.curGold < price) {
+          response = { eRet: 10, message: "金条不足" };
+          break;
+        }
+        const choices = R.refreshLoot(s);
+        if (!choices?.length) {
+          response = { eRet: 0, message: choices===null?"当前战利品来源尚未确认，不能刷新":"无可用战利品" };
+          break;
+        }
+        if (!price) s.freeRefreshNum--;
+        else if (r.itemObj[ticket] > 0) r.itemObj[ticket]--;
+        else r.curGold -= price;
+        s.mapData.td.zd[0] = choices;
+        s.lootRefreshes++;
+        response.refreshCZPrice =
+          s.freeRefreshNum > 0 ? 0 : require("../config/constants.json")[513];
+        break;
+      }
+      case "rogueStoreRefresh":
+      case "rogueGoldStoreRefresh": {
+        const gold = method === "rogueGoldStoreRefresh",
+          td = s.mapData.td;
+        const counter = gold ? "gbn" : "sc",
+          limit = gold ? 5 : 5 + (role.talentMap.storeRefreshNum || 0);
+        if (
+          (!gold && R.trunk(s)?.type !== 5001) ||
+          td[counter] >= limit ||
+          r.curGold < 20
+        ) {
+          response = { eRet: 9, message: "刷新次数已用尽或金条不足" };
+          break;
+        }
+        r.curGold -= 20;
+        td[counter]++;
+        require("./store.cjs").refresh(s, gold);
+        break;
+      }
+      case "rogueBuyGoldStore": {
+        const id = Number(p.shopId),
+          n = Number(p.num),
+          row = B.rogue_store[id],
+          td = s.mapData.td;
+        const price =
+          row && require("./store.cjs").price(row, s.mapData.f);
+        if (
+          !row ||
+          row.type !== 3 ||
+          !Object.hasOwn(td.gb, id) ||
+          !Number.isSafeInteger(n) ||
+          n < 1 ||
+          td.gb[id] + n > row.num ||
+          r.curGold < price * n ||
+          row.item[0] !== 2
+          || n !== 1 || role.treasure[row.item[1]] > 0 || (role.acquiredTreasures || []).includes(row.item[1])
+        ) {
+          response = { eRet: 0, message: "无法购买该商品" };
+          break;
+        }
+        r.curGold -= price * n;
+        td.gb[id] += n;
+        const item = row.item[1];
+        R.acquire(role, item);
+        response.rewardTreasure = { [item]: n };
+        response.rewardArray = {};
+        response.note = { rogueCh: { trch: { [item]: role.treasure[item] } } };
+        break;
+      }
+      case "rogueOutfitting": {
+        const choice = s.mapData.td.zd[0]?.[Number(p.index)];
+        if (choice === undefined) {
+          response = { eRet: 0 };
+          break;
+        }
+        if (String(choice).startsWith("b_")) {
+          const treasure = Number(String(choice).slice(2));
+          if (!R.acquire(role, treasure)) {response={eRet:0,message:"该宝物已获得"}; break;}
+          response.rewardTreasure = { [treasure]: 1 };
+          response.note = {
+            rogueCh: { trch: { [treasure]: role.treasure[treasure] } },
+          };
+        } else {
+          if(role.books[choice]>0){response={eRet:0,message:'该武学已获得，请刷新战利品'};break;}
+          const skch = R.learn(s, Number(choice));
+          response.booksObj = { [choice]: role.books[choice] };
+          response.note = {
+            rogueCh: { skch, skrl: role.skillGrasp.skillGrasp },
+          };
+        }
+        if (response.eRet === 1) {s.mapData.td.zd.shift();response.repeatChest=R.repeatChest(s);}
+        break;
+      }
+      case "rgSycnWaitData":
+        for (const [key, index] of [
+          ["curHp", 27],
+          ["maxhpLimit", 28],
+          ["curMp", 29],
+        ])
+          if (Number.isFinite(p[key]) && p[key] >= 0) b[index] = p[key];
+        break;
+      case "rogueLeaveHideFloor": {
+        if(!require('./hidden.cjs').leave(s)){response={eRet:0,message:'当前不在画卷中'};break;}
+        response={...R.current(s),mapData:s.mapData};break;
+      }
+      case "rogueEnterFloor": {
+        const point = Number(p.pointId);
+        if(Number(p.isHide)===1){
+          if(!require('./hidden.cjs').enter(s,point)){response={eRet:0,message:'画卷关卡尚不可进入'};break;}
+          response=R.current(s);break;
+        }
+        if (s.isHide || !R.available(s, point)) {
+          response = { eRet: 0, message: "当前节点尚未完成或路线不相连" };
+          break;
+        }
+        const delTaskIds=[...(s.quests?.accepted||[]),...Object.keys(s.quests?.finished||{}).map(Number)];
+        R.enter(s, point);
+        response = R.current(s);
+        response.delTaskIds=delTaskIds;
+        break;
+      }
+      case "rogueGatherItems": {
+        const td=s.mapData.td, row=B.rogue_gather[td.gatherTable];
+        if (!(td.gt>0) || !row || !row.floor.includes(s.mapData.f)) {response={eRet:0,message:"此处散落物已拾取"};break;}
+        const drops=row.drop.split("|").map(x=>x.split(",").map(Number));
+        let draw=require("crypto").randomInt(drops.reduce((sum,x)=>sum+x[3],0));
+        const [type,item,n]=drops.find(x=>(draw-=x[3])<0);
+        td.gt--;
+        response.note={rogueCh:{}};
+        require("./commerce.cjs").grant(s,type,item,n,response);
+        break;
+      }
+      case "rogueFloorBuff":
+        if (
+          !Number.isInteger(Number(p.index)) ||
+          s.mapData.fbs.length ||
+          (battle.isCurrent(battle.battles.get(id)) && !battle.battles.get(id).bs.over) ||
+          Number(p.index) < 0 ||
+          Number(p.index) >= s.mapData.fbz.length
+        ) {
+          response = { eRet: 0 };
+          break;
+        }
+        s.mapData.fbs = [s.mapData.fbz[Number(p.index)]];
+        break;
+      case "rgEquipWeapon": {
+        const item = Number(p.itemID),
+          slot = Number(p.EquipmentType);
+        if (!role.PlayerEquip[item] || B.item[item]?.EquipType !== slot) {
+          response = { eRet: 0 };
+          break;
+        }
+        role.equipments[slot] = item;
+        response.equipments = { [slot]: item };
+        break;
+      }
+      case "rgEquipSkill": {
+        const requested = Number(p.skillID),
+          type = Number(p.skillType);
+        if (!role.skillMap[requested] || B.skill[requested]?.Type !== type) {
+          response = { eRet: 0 };
+          break;
+        }
+        const skill=require('./skills.cjs').current(role,requested);
+        role.WeapToSkill[type] = skill;
+        response.note = { rogueCh: { eqskillch: { [type]: skill } } };
+        break;
+      }
+      case "rgChangeSkillKnack": {
+        const skill = Number(p.skillId),
+          q = role.skillGrasp.skillGrasp[skill],
+          list = p.knackIds;
+        if (!require('../skill-knack-rules.cjs').validateSlots(role,skill,list,{partial:true})) {
+          response = { eRet: 0, message: "尚未取得对应口诀或品质不足" };
+          break;
+        }
+        q.slot = list.slice();
+        response.skillGraspData={ [skill]: q };
+        response.knackBag=role.skillGrasp.knackBag;
+        response.note = { rogueCh: { skrl: { [skill]: q } } };
+        break;
+      }
+      case "rogueStoreTrunkEnd":
+        if (R.trunk(s)?.type !== 5001) {
+          response = { eRet: 0 };
+          break;
+        }
+        if (s.mapData.td.fs && !s.mapData.ps.includes(s.mapData.td.pId)) {response={eRet:0,message:"请先完成抢劫战斗"};break;}
+        response.rewardArray = R.complete(s,undefined,response);
+        break;
+      case "rogueEventOption": {
+        if (s.mapData.ps.includes(s.mapData.td.pId)) {
+          response = { eRet: 0, message: "该节点已经完成" };
+          break;
+        }
+        const point = B.rogue_point[s.mapData.td.pId],
+          t =
+            B.Rogue_trunk[
+              s.mapData.md[point.floor].find((o) => Object.hasOwn(o, point.id))[
+                point.id
+              ]
+            ],
+          index = Number(p.index);
+        if (!Number.isInteger(index) || index < 0 || index >= t.choose.length) {
+          response = { eRet: 0 };
+          break;
+        }
+        s.mapData.td.eI = index;
+        if (
+          t.type === 1001 ||
+          t.type === 4001 ||
+          t.type === 6001
+        ) {
+          s.mapData.td.fs = 1;
+          if (t.type === 5001) s.robbery = true;
+        } else {
+          Object.assign(
+            response,
+            require("./events.cjs").choose(s, t, index),
+          );
+          if (response.eRet !== 0 && !s.mapData.td.fs)
+            response.rewardArray = {
+              ...response.rewardArray,
+              ...R.complete(s,undefined,response),
+            };
+        }
+        break;
+      }
+      case "rogueBuyStore": {
+        const shop = Number(p.shopId),
+          n = Number(p.num),
+          cf = B.rogue_store[shop],
+          entry = s.mapData.td.ed[shop];
+        if (
+          !cf ||
+          !entry ||
+          !Number.isSafeInteger(n) ||
+          n < 1 ||
+          entry[1] + n > cf.num ||
+          ![1, 5].includes(cf.type) ||
+          R.trunk(s)?.type !== 5001 ||
+          (cf.type === 5 ? r.curGold : b[35]) < entry[0] * n ||
+          (cf.type !== 5 && ![1, 2, 3].includes(cf.item[0]))
+          || (cf.item[0]===2 && (n!==1 || role.treasure[cf.item[1]]>0 || (role.acquiredTreasures||[]).includes(cf.item[1])))
+          || (cf.item[0]===3 && (n!==1 || role.books[cf.item[1]]>0))
+        ) {
+          response = { eRet: 0 };
+          break;
+        }
+        if (cf.type === 5) {
+          r.curGold -= entry[0] * n;
+          b[35] += cf.item[1] * n;
+          entry[1] += n;
+          response.rewardArray = { 4001: cf.item[1] * n };
+          response.note = {rogueCh:{eco:{coins:b[35]}}};
+          break;
+        }
+        b[35] -= entry[0] * n;
+        s.useCoins += entry[0] * n;
+        entry[1] += n;
+        const [type, item] = cf.item;
+        if (type === 1) {
+          response.note={rogueCh:{eco:{coins:b[35]}}};
+          require('./commerce.cjs').grant(s,type,item,n,response);
+        } else if (type === 2) {
+          R.acquire(role, item);
+          response.rewardTreasure = { [item]: n };
+          response.note = {
+            rogueCh: {
+              trch: { [item]: role.treasure[item] },
+              eco: { coins: b[35] },
+            },
+          };
+        } else if (type === 3) {
+          const skch = R.learn(s, item);
+          response.booksObj = { [item]: role.books[item] };
+          response.note = {
+            rogueCh: {
+              skch,
+              skrl: role.skillGrasp.skillGrasp,
+              eco: { coins: b[35] },
+            },
+          };
+        }
+        break;
+      }
+      default:
+        response = require('./adventures.cjs').rpc(method,p,s) || require("./commerce.cjs").rpc(method, p, s) || {
+          eRet: 0,
+        };
+    }
+    if (response.eRet === 1) {
+      response.note ||= {};
+      response.note.rogueCh = {
+        ...R.delta(s),
+        trGainBuff: require("./commerce.cjs").gains(s.role),
+        ...response.note.rogueCh,
+      };
+      if(response.note.rogueCh.skrl)response.note.rogueCh.knbag=role.skillGrasp.knackBag;
+      if (response.equipObj)
+        response.note.rogueCh.eqch = {
+          ...Object.fromEntries(
+            Object.entries(response.equipObj).map(([id, v]) => [id, [1, v]]),
+          ),
+          ...response.note.rogueCh.eqch,
+        };
+
+    }
+  });
+  return response;
+}
+module.exports = { rpc };

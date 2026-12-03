@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "versions": [
+    "2.4.0",
+    "0.8.0"
+  ],
+  "resources": {
+    "logicalFiles": 124729,
+    "logicalBytes": 1858790311,
+    "cdnFiles": 119464,
+    "cdnBytes": 1526339232,
+    "cdnObjects": 60263,
+    "retainedFiles": 5265,
+    "retainedBytes": 332451079,
+    "retainedObjects": 3749,
+    "cdnShards": 3151,
+    "downloadBytes": 918323900,
+    "unavailableShards": 0
+  }
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "id": "build-tools;35.0.0",
+    "file": "build-tools_r35_windows.zip",
+    "url": "https://dl.google.com/android/repository/build-tools_r35_windows.zip",
+    "sha1": "af059bb67cf7786f45ee0db85e2d24985df1b4b6"
+  },
+  {
+    "id": "platforms;android-35",
+    "file": "platform-35-ext15_r01.zip",
+    "url": "https://dl.google.com/android/repository/platform-35-ext15_r01.zip",
+    "sha1": "ce757091f933b7ac646bf197ce8957cc73b95614"
+  }
+]

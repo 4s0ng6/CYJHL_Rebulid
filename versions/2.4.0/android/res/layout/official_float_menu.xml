@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SDK float_logo and 50dp float/menu-item sizing. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="horizontal"
+    android:layout_width="wrap_content" android:layout_height="50dp" android:gravity="center_vertical">
+    <ImageView android:id="@+id/official_float_ball" android:layout_width="50dp" android:layout_height="50dp"
+        android:src="@drawable/official_float_logo" android:scaleType="centerInside" android:contentDescription="账号悬浮球" />
+    <LinearLayout android:id="@+id/official_switch_account" android:orientation="vertical" android:gravity="center"
+        android:layout_width="70dp" android:layout_height="50dp" android:background="@drawable/official_switch_background" android:visibility="gone">
+        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/official_account_icon" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="切换账号"
+            android:textSize="10sp" android:textColor="#ff333333" />
+    </LinearLayout>
+</LinearLayout>

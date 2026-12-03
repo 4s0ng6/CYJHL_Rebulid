@@ -1,0 +1,225 @@
+{
+  "source": "ori/base.apk",
+  "entries": [
+    {
+      "uuid": "06a3652f-2ed4-4486-b883-ab29fe6f1127",
+      "originalPath": "sim_newDish",
+      "url": "assets/sfx/native/06/06a3652f-2ed4-4486-b883-ab29fe6f1127.c6ea1.wav",
+      "apkEntry": "assets/assets/sfx/native/06/06a3652f-2ed4-4486-b883-ab29fe6f1127.wav",
+      "configNativeVersion": "c6ea1",
+      "bytes": 16398,
+      "md5": "c6ea1e14eb7a7e1dc8e1325b87a980cd",
+      "sha256": "8128f532b2d962f30d2d98db6099c23c2ca1e6046ffdbc2159a616502402d633",
+      "matchesConfigNativeMD5": true
+    },
+    {
+      "uuid": "ef39473c-c3b6-49b1-83d6-91837e36ee9d",
+      "originalPath": "ui/chat/gif_1/gifs/g_0",
+      "url": "assets/common/native/ef/ef39473c-c3b6-49b1-83d6-91837e36ee9d.58dad.gif",
+      "apkEntry": "assets/assets/common/native/ef/ef39473c-c3b6-49b1-83d6-91837e36ee9d.gif",
+      "configNativeVersion": "58dad",
+      "bytes": 355145,
+      "md5": "58dad71a8b7bc8bd84e5d5f7bd1f2634",
+      "sha256": "74ba3b76914707b5846fb2de1e47a8b02769094a266785f3f0778ff7989caf24",
+      "matchesConfigNativeMD5": true
+    },
+    {
+      "uuid": "4dbeed41-2cdb-494b-b20c-c8696baa6d17",
+      "originalPath": "ui/chat/gif_1/gifs/g_1",
+      "url": "assets/common/native/4d/4dbeed41-2cdb-494b-b20c-c8696baa6d17.69050.gif",
+      "apkEntry": "assets/assets/common/native/4d/4dbeed41-2cdb-494b-b20c-c8696baa6d17.gif",
+      "configNativeVersion": "69050",
+      "bytes": 337868,
+      "md5": "690500b2ad1c209fd0c8ff6eada8c702",
+      "sha256": "866b10ba882bd2340d13d265713ae25a46985a5fdd8006889f03001c5cad9d5a",
+      "matchesConfigNativeMD5": true
+    },
+    {
+      "uuid": "0f0c0c24-1df4-45f1-a321-4fb2121174fc",
+      "originalPath": "ui/chat/gif_1/gifs/g_11",
+      "url": "assets/common/native/0f/0f0c0c24-1df4-45f1-a321-4fb2121174fc.00d52.gif",
+      "apkEntry": "assets/assets/common/native/0f/0f0c0c24-1df4-45f1-a321-4fb2121174fc.gif",
+      "configNativeVersion": "00d52",
+      "bytes": 161154,
+      "md5": "00d52dff9202df80435708b08e3e1689",
+      "sha256": "3e162c29cf8a2b2554ea5ebefa1b0efeffc4ac92190196bdf9119f732eee3a32",
+      "matchesConfigNativeMD5": true
+    },
+    {
+      "uuid": "071e490a-3d07-48ac-a525-c1f6a544210f",
+      "originalPath": "ui/chat/gif_1/gifs/g_17",
+      "url": "assets/common/native/07/071e490a-3d07-48ac-a525-c1f6a544210f.db3fe.gif",
+      "apkEntry": "assets/assets/common/native/07/071e490a-3d07-48ac-a525-c1f6a544210f.gif",
+      "configNativeVersion": "db3fe",
+      "bytes": 370952,
+      "md5": "db3fe5bbfe3496d163983a33a61502a5",
+      "sha256": "ecd7e64b973991f92088877f965a9bf95d3dd1b8b1e40e6fec567b64b004e33b",
+      "matchesConfigNativeMD5": true
+    },
+    {
+      "uuid": "b92f4d1e-a57d-43c6-9e53-69cb90826f48",
+      "originalPath": "ui/chat/gif_1/gifs/g_19",
+      "url": "assets/common/native/b9/b92f4d1e-a57d-43c6-9e53-69cb90826f48.5d2cf.gif",
+      "apkEntry": "assets/assets/common/native/b9/b92f4d1e-a57d-43c6-9e53-69cb90826f48.gif",
+      "configNativeVersion": "5d2cf",
+      "bytes": 124273,
+      "md5": "5d2cfa20db926465d697b089b2d8432b",
+      "sha256": "1f3977d85bb3b2684d11afc4c751581e23c7f182a83689e0326e0af084d6594f",
+      "matchesConfigNativeMD5": true
+    },
+    {
+      "uuid": "f269041b-5a39-4959-ae6c-0c3c3ccdc1c3",
+      "originalPath": "ui/chat/gif_1/gifs/g_2",
+      "url": "assets/common/native/f2/f269041b-5a39-4959-ae6c-0c3c3ccdc1c3.03377.gif",
+      "apkEntry": "assets/assets/common/native/f2/f269041b-5a39-4959-ae6c-0c3c3ccdc1c3.gif",
+      "configNativeVersion": "03377",
+      "bytes": 195850,
+      "md5": "03377a291df0691321af95af56e90d25",
+      "sha256": "b185eae353a8e802e1a8fd92d1d3c1c6ba9bda2b0e6c1fc60cef3d7a0d3f33cb",
+      "matchesConfigNativeMD5": true
+    },
+    {
+      "uuid": "ee78aa98-b22a-4107-835d-a9cc34dae94c",
+      "originalPath": "ui/chat/gif_1/gifs/g_4",
+      "url": "assets/common/native/ee/ee78aa98-b22a-4107-835d-a9cc34dae94c.aac69.gif",
+      "apkEntry": "assets/assets/common/native/ee/ee78aa98-b22a-4107-835d-a9cc34dae94c.gif",
+      "configNativeVersion": "aac69",
+      "bytes": 140649,
+      "md5": "aac69ee58f65ffc8fd2cd7c2d329f6f1",
+      "sha256": "52935aa6abe8102bdcea2a5e5f56eeea6f99cdd7872551bfcfe3e5cf41875d3a",
+      "matchesConfigNativeMD5": true
+    },
+    {
+      "uuid": "21f3efb2-18b7-4b0a-9471-237ba261594d",
+      "originalPath": "ui/chat/gif_1/gifs/g_6",
+      "url": "assets/common/native/21/21f3efb2-18b7-4b0a-9471-237ba261594d.ef89f.gif",
+      "apkEntry": "assets/assets/common/native/21/21f3efb2-18b7-4b0a-9471-237ba261594d.gif",
+      "configNativeVersion": "ef89f",
+      "bytes": 231838,
+      "md5": "ef89fba3d453f023293e69933a8758f9",
+      "sha256": "bb2446414cae30ccd5d0e752cd17be13a02235e2f1c47d6d3ce96ecf57a25746",
+      "matchesConfigNativeMD5": true
+    },
+    {
+      "uuid": "6ab1cf59-68ba-4196-84f9-7d04f6e23f32",
+      "originalPath": "ui/chat/gif_1/gifs/g_7",
+      "url": "assets/common/native/6a/6ab1cf59-68ba-4196-84f9-7d04f6e23f32.6eee9.gif",
+      "apkEntry": "assets/assets/common/native/6a/6ab1cf59-68ba-4196-84f9-7d04f6e23f32.gif",
+      "configNativeVersion": "6eee9",
+      "bytes": 468531,
+      "md5": "6eee9427ecf1c7af531fc59d9f37e60c",
+      "sha256": "30ed4a126f4ed5a294d4c51d0742aa28cf7ce49ca2dba5a9291fa676c0115ef6",
+      "matchesConfigNativeMD5": true
+    },
+    {
+      "uuid": "e35cf60a-4a82-4872-84fe-fbef61523e81",
+      "originalPath": "ui/chat/gif_1/gifs/g_8",
+      "url": "assets/common/native/e3/e35cf60a-4a82-4872-84fe-fbef61523e81.ffac5.gif",
+      "apkEntry": "assets/assets/common/native/e3/e35cf60a-4a82-4872-84fe-fbef61523e81.gif",
+      "configNativeVersion": "ffac5",
+      "bytes": 126634,
+      "md5": "ffac56718ef38ae05aeff6190c47709f",
+      "sha256": "0634c6c668b9690ba61ae582cdb4add2e714673376eaacb1c6ab942ca914a99b",
+      "matchesConfigNativeMD5": true
+    },
+    {
+      "uuid": "fac689d7-ddea-49b6-a5b8-363f0160934a",
+      "originalPath": "ui/chat/gif_1/gifs_en/g_19",
+      "url": "assets/common/native/fa/fac689d7-ddea-49b6-a5b8-363f0160934a.39576.gif",
+      "apkEntry": "assets/assets/common/native/fa/fac689d7-ddea-49b6-a5b8-363f0160934a.gif",
+      "configNativeVersion": "39576",
+      "bytes": 127054,
+      "md5": "39576d1510bfc9d482d13b7e7d9b9e4a",
+      "sha256": "7248a403b428759ad31671c1659e73b2b36ddb0a4e9027e1af40acae0e741a59",
+      "matchesConfigNativeMD5": true
+    },
+    {
+      "uuid": "ea0bea0e-85a8-4731-be5c-ac017ac1c0a6",
+      "originalPath": "ui/chat/gif_1/gifs_en/g_20",
+      "url": "assets/common/native/ea/ea0bea0e-85a8-4731-be5c-ac017ac1c0a6.2e45d.gif",
+      "apkEntry": "assets/assets/common/native/ea/ea0bea0e-85a8-4731-be5c-ac017ac1c0a6.gif",
+      "configNativeVersion": "2e45d",
+      "bytes": 371177,
+      "md5": "2e45d6985a3cc2c9e38e8264bbbb8d3f",
+      "sha256": "0b1a02dfa5b93a8e5f47e3f833b819077907604df25db2dca0f1de596afcd6bd",
+      "matchesConfigNativeMD5": true
+    },
+    {
+      "uuid": "a474c06a-c85c-413c-81bd-ad6fa4c1871b",
+      "originalPath": "ui/chat/gif_1/gifs_tw/g_12",
+      "url": "assets/common/native/a4/a474c06a-c85c-413c-81bd-ad6fa4c1871b.ee366.gif",
+      "apkEntry": "assets/assets/common/native/a4/a474c06a-c85c-413c-81bd-ad6fa4c1871b.gif",
+      "configNativeVersion": "ee366",
+      "bytes": 210309,
+      "md5": "ee3669ee360e9a1406a64af209082f5f",
+      "sha256": "283b6a5d5e7b27623dab0450f8eefc7af82838ba5bccc536583b5a28fbe1e142",
+      "matchesConfigNativeMD5": true
+    },
+    {
+      "uuid": "4f6fc3e1-8509-494b-afda-f5b3040d2fc5",
+      "originalPath": "ui/chat/gif_1/gifs_tw/g_14",
+      "url": "assets/common/native/4f/4f6fc3e1-8509-494b-afda-f5b3040d2fc5.bbbd9.gif",
+      "apkEntry": "assets/assets/common/native/4f/4f6fc3e1-8509-494b-afda-f5b3040d2fc5.gif",
+      "configNativeVersion": "bbbd9",
+      "bytes": 90624,
+      "md5": "bbbd9ad5c8cf42cad5e7c9dc68c77c5c",
+      "sha256": "c4929a5c8da69cb5824a43b11d18d9698378604f1958eae138782e1c72156b76",
+      "matchesConfigNativeMD5": true
+    },
+    {
+      "uuid": "34d173db-5910-487d-af50-8e1928a3bfc7",
+      "originalPath": "ui/chat/gif_1/gifs_tw/g_19",
+      "url": "assets/common/native/34/34d173db-5910-487d-af50-8e1928a3bfc7.5d2cf.gif",
+      "apkEntry": "assets/assets/common/native/34/34d173db-5910-487d-af50-8e1928a3bfc7.gif",
+      "configNativeVersion": "5d2cf",
+      "bytes": 124273,
+      "md5": "5d2cfa20db926465d697b089b2d8432b",
+      "sha256": "1f3977d85bb3b2684d11afc4c751581e23c7f182a83689e0326e0af084d6594f",
+      "matchesConfigNativeMD5": true
+    },
+    {
+      "uuid": "ee202a8b-c64b-4c88-ab26-da173e8cc3c4",
+      "originalPath": "ui/chat/gif_1/gifs_tw/g_2",
+      "url": "assets/common/native/ee/ee202a8b-c64b-4c88-ab26-da173e8cc3c4.03377.gif",
+      "apkEntry": "assets/assets/common/native/ee/ee202a8b-c64b-4c88-ab26-da173e8cc3c4.gif",
+      "configNativeVersion": "03377",
+      "bytes": 195850,
+      "md5": "03377a291df0691321af95af56e90d25",
+      "sha256": "b185eae353a8e802e1a8fd92d1d3c1c6ba9bda2b0e6c1fc60cef3d7a0d3f33cb",
+      "matchesConfigNativeMD5": true
+    },
+    {
+      "uuid": "20d11c79-78e8-48b2-8458-c4d0457b2d31",
+      "originalPath": "ui/chat/gif_1/gifs_tw/g_4",
+      "url": "assets/common/native/20/20d11c79-78e8-48b2-8458-c4d0457b2d31.25be9.gif",
+      "apkEntry": "assets/assets/common/native/20/20d11c79-78e8-48b2-8458-c4d0457b2d31.gif",
+      "configNativeVersion": "25be9",
+      "bytes": 188383,
+      "md5": "25be9b8b20a8ac31fbc5dc22a3506a71",
+      "sha256": "4e74bdfd2bb4f003978607c394e8c1b257b5f1fff9454c9f13a612482239a358",
+      "matchesConfigNativeMD5": true
+    },
+    {
+      "uuid": "0f8a8576-4626-4d9a-bb7c-e84df4aa76de",
+      "originalPath": "ui/chat/gif_1/gifs_tw/g_6",
+      "url": "assets/common/native/0f/0f8a8576-4626-4d9a-bb7c-e84df4aa76de.af55d.gif",
+      "apkEntry": "assets/assets/common/native/0f/0f8a8576-4626-4d9a-bb7c-e84df4aa76de.gif",
+      "configNativeVersion": "af55d",
+      "bytes": 258837,
+      "md5": "af55df0d5314d45010189cb2b4984ed0",
+      "sha256": "389d9a760f922edce9a262cbde148ea37c75c1750d773e2da343a04385aad3ec",
+      "matchesConfigNativeMD5": true
+    },
+    {
+      "uuid": "0e17b989-a97a-438c-a496-802562e9aabb",
+      "originalPath": "ui/chat/gif_1/gifs_tw/g_7",
+      "url": "assets/common/native/0e/0e17b989-a97a-438c-a496-802562e9aabb.6eee9.gif",
+      "apkEntry": "assets/assets/common/native/0e/0e17b989-a97a-438c-a496-802562e9aabb.gif",
+      "configNativeVersion": "6eee9",
+      "bytes": 468531,
+      "md5": "6eee9427ecf1c7af531fc59d9f37e60c",
+      "sha256": "30ed4a126f4ed5a294d4c51d0742aa28cf7ce49ca2dba5a9291fa676c0115ef6",
+      "matchesConfigNativeMD5": true
+    }
+  ]
+}

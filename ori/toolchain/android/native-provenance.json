@@ -1,0 +1,14 @@
+{
+  "arm64-v8a/libnode.so": {
+    "sha256": "7c907316beb6e78e34495926c9ac1befe079369b14650d508ea812929258250c"
+  },
+  "arm64-v8a/libc++_shared.so": {
+    "sha256": "019b17aee5e6ea584a27d50529dccea21b13c8297e8e3708d1dbc182f1a4b805"
+  },
+  "x86_64/libnode.so": {
+    "sha256": "9acba7e26a1e864f13b78f1b7121773643f3f33a4c6a2fe7d4f63eb06d4d3af1"
+  },
+  "x86_64/libc++_shared.so": {
+    "sha256": "647f9c9a17fd788616b96c4ce036333afa4945062dbfe16fb0cd8d9dbd31a853"
+  }
+}
