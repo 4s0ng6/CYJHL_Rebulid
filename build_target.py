@@ -15,10 +15,10 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 from toolchain import digest, ensure_tools, locked
+from editions import registered, mode_for
 
 ANDROID = 'http://schemas.android.com/apk/res/android'
 ET.register_namespace('android', ANDROID)
-VERSIONS = {'2.4.0': 'com.maple.bzonline', '0.8.0': 'com.maple.bzoffline'}
 
 
 def normalize_origin(value):
@@ -58,9 +58,9 @@ def artifact_stem(name):
     return name[:-4] if name.lower().endswith('.apk') else name
 
 
-def validate_options(version, game_name, artifact_name, application_id, origin):
-    if version not in VERSIONS:
-        raise ValueError('仅支持 2.4.0 联机或 0.8.0 单机')
+def validate_options(mode, game_name, artifact_name, application_id, origin):
+    if mode not in ('online', 'offline'):
+        raise ValueError('请选择联机或单机源码线。')
     if (not game_name.strip() or len(game_name) > 80 or not game_name.isprintable()
             or any(c in game_name for c in '\ufffe\uffff')):
         raise ValueError('游戏名称须为 1 至 80 个可显示字符')
@@ -71,7 +71,7 @@ def validate_options(version, game_name, artifact_name, application_id, origin):
         raise ValueError('包体文件名必须是可用的 Windows 文件名，最多 96 个字符。')
     if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+', application_id) or len(application_id) > 200:
         raise ValueError('Android 应用 ID 需要由点分隔至少两段，各段以字母开头，只能包含 ASCII 字母、数字和下划线。')
-    if version == '2.4.0':
+    if mode == 'online':
         normalize_origin(origin)
     elif origin:
         raise ValueError('单机版使用内置服务，无需服务器地址。')
@@ -110,7 +110,7 @@ def configure(work, version, game_name, application_id, origin, build_number):
     registry = work / 'versions/manifest.json'
     data = json.loads(registry.read_text('utf-8'))
     row = next(r for r in data['versions'] if r['version'] == version)
-    if version == '2.4.0':
+    if row['mode'] == 'online':
         row.update(sourceBuild=build_number, sourceServerBuild=build_number)
         config = root / 'deploy/maplebz.env.example'
         body, matches = re.subn(r'^BZ_PUBLIC_ORIGIN=$', 'BZ_PUBLIC_ORIGIN=' + origin, config.read_text('utf-8'), flags=re.M)
@@ -126,7 +126,7 @@ def configure(work, version, game_name, application_id, origin, build_number):
     write_json(registry, data)
 
 
-def stage_keys(root, state, keytool, node, record):
+def stage_keys(root, state, keytool, node, record, online):
     signing = root / 'android/signing'
     if signing.exists() and any(signing.iterdir()):
         raise ValueError('隔离工作目录混入已有签名，请重新解压源码包。')
@@ -147,7 +147,7 @@ def stage_keys(root, state, keytool, node, record):
             new.rename(apk_keys)
     for name in ('password.txt', 'local-release.jks'):
         shutil.copyfile(apk_keys / name, signing / name)
-    if root.name == '2.4.0':
+    if online:
         update = state / 'update-signing'
         public = root / 'update-public.json'
         private = signing / 'update-release.pem'
@@ -181,7 +181,8 @@ def verify_online(apk, server, origin):
 
 
 def build(work, version, game_name, artifact_name, application_id, origin, state):
-    validate_options(version, game_name, artifact_name, application_id, origin)
+    mode = mode_for(registered(work), version)
+    validate_options(mode, game_name, artifact_name, application_id, origin)
     if os.name != 'nt':
         raise ValueError('APK 工具链需要 Windows x64')
     work, state = Path(work).resolve(), Path(state).resolve()
@@ -191,16 +192,16 @@ def build(work, version, game_name, artifact_name, application_id, origin, state
     node = os.environ.get('BZ_NODE_BIN') or shutil.which('node')
     if not node or int(subprocess.check_output([node, '-p', 'process.versions.node.split(".")[0]'], text=True)) < 22:
         raise ValueError('请安装 Node.js 22 或更高版本，或设置 BZ_NODE_BIN。')
-    online = version == '2.4.0'
+    online = mode == 'online'
     origin = normalize_origin(origin) if online else None
     with locked(state):
-        tools, keytool = ensure_tools(work, version, state, node)
+        tools, keytool = ensure_tools(work, version, state, node, mode)
         record_file = state / 'build-number.json'
         record = json.loads(record_file.read_text('utf-8')) if record_file.exists() else {}
         row = next(r for r in json.loads((work / 'versions/manifest.json').read_text('utf-8'))['versions'] if r['version'] == version)
         number = max(row['releasedBuild'] + 1, row.get('sourceBuild', 0), record.get('build', 0) + 1)
         configure(work, version, game_name, application_id, origin, number)
-        stage_keys(root, state, keytool, node, record)
+        stage_keys(root, state, keytool, node, record, online)
         env = {**os.environ, 'BZ_NODE_BIN': str(node), 'BZ_PYTHON': sys.executable,
                'BZ_ANDROID_TOOLCHAIN': str(tools), 'PYTHONDONTWRITEBYTECODE': '1'}
         cmd = ['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',

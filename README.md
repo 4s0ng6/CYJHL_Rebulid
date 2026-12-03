@@ -1,18 +1,37 @@
 # CYJHL_Rebuild Source Kit
 
-This source kit builds the online edition of the game from the 2.4.0 source and the standalone edition from the 0.8.0 source. Both use the same Windows build script. The release contains the source code, the scripts, and the resources that the official CDN cannot restore.
+This kit contains the source for the online and standalone editions of the game, Windows build scripts, and the resources that the official CDN cannot restore.
 
 ## Getting started
 
-1. Download [CYJHL-Source-2.4.0.zip](https://github.com/4s0ng6/CYJHL_Rebulid/releases/download/v2.4.0-source/CYJHL-Source-2.4.0.zip) and its [SHA-256 checksum](https://github.com/4s0ng6/CYJHL_Rebulid/releases/download/v2.4.0-source/CYJHL-Source-2.4.0.zip.sha256).
-2. In PowerShell, run `Get-FileHash .\CYJHL-Source-2.4.0.zip -Algorithm SHA256` and compare the result with the first field in the checksum file.
+1. Download the source ZIP and its matching `.sha256` file from the [release for your version](https://github.com/4s0ng6/CYJHL_Rebulid/releases).
+2. In PowerShell, run `Get-FileHash -Algorithm SHA256 -LiteralPath .\CYJHL-Source-2.4.0.zip`, using the name of the ZIP you downloaded. Compare the result with the first field in the checksum file.
 3. Extract the entire ZIP on 64-bit Windows. Install Python 3.11 or later and Node.js 22 or later.
-4. From the extracted directory, run `python -B build.py` or double-click the `.cmd` launcher. Choose a build target and a ruleset when prompted.
+4. Double-click the script for your version in the extracted directory. Choose a ruleset and enter the game name, artifact name, and Android application ID when prompted. To choose the target interactively instead, run `python -B build.py`.
 
-| Build target | Source | Output |
+## Version-specific build scripts
+
+Every new source release includes one `build-<version>.cmd` per source version. The exporter generates the scripts and the table below from the same version registry. Each script selects its own edition and accepts the shared builder's options.
+
+<!-- build-scripts:start -->
+
+| Source version | Windows build script | Output |
 | --- | --- | --- |
-| Online | 2.4.0 | Android APK, matching `-server.zip`, checksums, and server release metadata |
-| Standalone | 0.8.0 | Android APK and checksum. The APK includes the local server and game resources for offline play. |
+| 2.4.0 (online) | [`build-2.4.0.cmd`](build-2.4.0.cmd) | Android APK, matching `-server.zip`, checksums, and server release metadata |
+| 0.8.0 (standalone) | [`build-0.8.0.cmd`](build-0.8.0.cmd) | Android APK with an embedded local server and game resources, plus its checksum |
+
+To preview an online build from PowerShell, run
+
+```powershell
+.\build-2.4.0.cmd --plan --rules base --server game.example.com
+```
+
+[node-license]: versions/0.8.0/android/licenses/NODE-LICENSE.txt
+[libcxx-license]: versions/0.8.0/android/licenses/LIBCXX-LICENSE.txt
+
+<!-- build-scripts:end -->
+
+The [original source ZIP](https://github.com/4s0ng6/CYJHL_Rebulid/releases/tag/v2.4.0-source) predates these named scripts. With that ZIP, run `python -B build.py --version 2.4.0` for the online edition or `python -B build.py --version 0.8.0` for standalone.
 
 The **game name** appears on the Android home screen and in the game page title. The **artifact name** sets the output filenames. The **application ID**, such as `org.example.jianghu`, identifies the app on Android.
 
@@ -38,7 +57,7 @@ python -B build.py --mode offline --rules local --game-name "My Jianghu" --artif
 python -B build.py --restore-only
 
 # Restore resources and check the selected source and ruleset
-python -B build.py --check --version 2.4.0 --rules base --server game.example.com
+python -B build.py --check --mode online --rules base --server game.example.com
 ```
 
 ## Resource downloads
@@ -59,7 +78,7 @@ On the first build for an application ID, the builder creates an Android signing
 
 ## License and upstream resources
 
-The project authors' code is available under the MIT License. The original game assets and third-party components are subject to their respective owners' licenses and terms of service. [Project license](LICENSE), [Node.js license](versions/0.8.0/android/licenses/NODE-LICENSE.txt), and [libc++ license](versions/0.8.0/android/licenses/LIBCXX-LICENSE.txt).
+The project authors' code is available under the MIT License. The original game assets and third-party components are subject to their respective owners' licenses and terms of service. [Project license](LICENSE), [Node.js license][node-license], and [libc++ license][libcxx-license].
 
 > [!WARNING]
 > The game is not officially available in mainland China. The first resource restore requires access to the official game CDN, and the first build requires access to the upstream toolchain download sites. Follow applicable laws and the game's terms of service when accessing these downloads.

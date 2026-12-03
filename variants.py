@@ -214,7 +214,9 @@ def select_contract(edit):
 
 def apply(work, version, modified):
     """Materialize the selection in work/versions/<version>, a fresh source copy."""
-    if version not in ('0.8.0', '2.4.0') or not isinstance(modified, bool):
+    from editions import registered, mode_for
+    mode = mode_for(registered(work), version)
+    if not isinstance(modified, bool):
         raise ValueError('请选择已支持的源码版本和规则选项')
     root = Path(work).resolve() / 'versions' / version
     source = HERE.parent.parent / version if HERE.parent.name == 'tools' else HERE / 'versions' / version
@@ -237,7 +239,7 @@ def apply(work, version, modified):
     select_acquisition(edit)
     select_activity(edit)
     select_contract(edit)
-    if version == '2.4.0':
+    if mode == 'online':
         # The normal update baseline intentionally excludes mutable JS rules.
         # Pin the edition so a signed update cannot change the save rules.
         profile['ruleFlavor'] = 'base'

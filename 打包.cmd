@@ -1,13 +1,14 @@
 @echo off
 setlocal
-cd /d "%~dp0"
-where py >nul 2>nul
+pushd "%~dp0" || exit /b 1
+py -3 -c "import sys; sys.exit(sys.version_info < (3, 11))" >nul 2>nul
 if errorlevel 1 goto python
-py -3 -B build.py %*
+py -3 -B "%~dp0build.py" %*
 goto done
 :python
-python -B build.py %*
+python -B "%~dp0build.py" %*
 :done
 set "result=%errorlevel%"
+popd
 if "%~1"=="" pause
 exit /b %result%

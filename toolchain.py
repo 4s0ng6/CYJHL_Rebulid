@@ -80,8 +80,8 @@ def locate(root, offline):
     return found['jdk']
 
 
-def ensure_tools(work, version, state, node):
-    offline = version == '0.8.0'
+def ensure_tools(work, version, state, node, mode):
+    offline = mode == 'offline'
     source = work / 'ori/toolchain/android'
     preinstalled = os.environ.get('BZ_ANDROID_TOOLCHAIN')
     cache = Path(preinstalled).resolve() if preinstalled else state.parent / 'android-tools'
@@ -106,7 +106,7 @@ def ensure_tools(work, version, state, node):
                        members={k: sha for k, sha in libraries.items() if k.endswith('/libnode.so')})
                 if not (cache / 'cpp').exists():
                     with tempfile.TemporaryDirectory(dir=cache) as scratch:
-                        subprocess.run([node, work / 'versions/0.8.0/android/fetch-cpp-runtime.cjs'],
+                        subprocess.run([node, work / 'versions' / version / 'android/fetch-cpp-runtime.cjs'],
                                        env={**os.environ, 'BZ_ANDROID_TOOLCHAIN': scratch}, check=True)
                         for name, sha in libraries.items():
                             if name.endswith('/libc++_shared.so') and digest(Path(scratch) / 'cpp' / name) != sha:

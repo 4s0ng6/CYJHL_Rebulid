@@ -9,15 +9,15 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from editions import registered, mode_for
 
 KIT = Path(__file__).resolve().parent
-VERSIONS = {"online": "2.4.0", "offline": "0.8.0"}
 
 
-def arguments():
+def arguments(editions):
     parser = argparse.ArgumentParser(description="暴走英雄坛源码打包，缺少的选项可按提示填写。")
-    parser.add_argument("--mode", choices=VERSIONS, help="online 联机配套，offline 单机")
-    parser.add_argument("--version", choices=VERSIONS.values(), help="也可以按源码版本选择")
+    parser.add_argument("--mode", choices=editions, help="online 联机配套，offline 单机")
+    parser.add_argument("--version", choices=editions.values(), action="append", help="也可以按源码版本选择")
     parser.add_argument("--rules", choices=("local", "base"), help="local 本服魔改，base 基础规则")
     parser.add_argument("--game-name", help="Android 游戏显示名")
     parser.add_argument("--artifact-name", help="产物文件名，可带 .apk")
@@ -29,7 +29,14 @@ def arguments():
     action.add_argument("--plan", action="store_true", help="只检查选项并打印构建计划")
     action.add_argument("--check", action="store_true", help="还原资源并检查所选规则和构建输入")
     action.add_argument("--restore-only", action="store_true", help="只还原并核验共享游戏资源")
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.version:
+        if len(set(args.version)) != 1:
+            parser.error("仅可选择一个源码版本，专用启动器已绑定版本。")
+        args.version = args.version[0]
+        if args.mode and editions[args.mode] != args.version:
+            parser.error(f"{args.version} 对应 {mode_for(editions, args.version)} 源码线。")
+    return args
 
 
 def ask(label, default=None, interactive=True):
@@ -58,23 +65,22 @@ def select(value, prompt, choices):
         print("请输入列表中的编号。")
 
 
-def options(args):
+def options(args, editions):
     from build_target import normalize_origin, validate_options
-    by_version = next((mode for mode, version in VERSIONS.items() if version == args.version), None)
-    if by_version and args.mode and by_version != args.mode:
-        raise ValueError("2.4.0 对应联机配套，0.8.0 对应单机。")
-    mode = select(args.mode or by_version, "选择构建目标", {"online": "联机配套（2.4.0 APK 和服务端 ZIP）", "offline": "单机（0.8.0 APK）"})
+    by_version = mode_for(editions, args.version) if args.version else None
+    labels = {"online": "联机配套 APK 和服务端 ZIP", "offline": "单机 APK"}
+    mode = select(args.mode or by_version, "选择构建目标", {m: f"{labels[m]}（{v}）" for m, v in editions.items()})
     rules = select(args.rules, "选择游戏规则", {"local": "本服魔改", "base": "基础规则"})
-    version = VERSIONS[mode]
+    version = editions[mode]
     interactive = not (args.mode or args.version) or not args.rules
     game_name = args.game_name if args.game_name is not None else ask("游戏显示名", "暴走英雄坛" if mode == "online" else "暴走英雄坛·离线江湖", interactive)
-    artifact = args.artifact_name if args.artifact_name is not None else ask("产物文件名", f"MapleBZ-{mode}-{rules}-{version}", interactive)
+    artifact = args.artifact_name if args.artifact_name is not None else ask("产物文件名", f"CYJHL-{mode}-{rules}-{version}", interactive)
     default_id = f"com.maple.sourcekit.{mode}" + (".base" if rules == "base" else "")
     application_id = args.application_id if args.application_id is not None else ask("Android 应用包名", default_id, interactive)
     if mode == "offline" and args.server is not None:
         raise ValueError("单机版使用内置服务，请省略 --server。")
     origin = normalize_origin(args.server if args.server is not None else ask("服务器域名或 IP（可带端口）")) if mode == "online" else None
-    validate_options(version, game_name, artifact, application_id, origin)
+    validate_options(mode, game_name, artifact, application_id, origin)
     return version, rules, game_name, artifact, application_id, origin
 
 
@@ -138,7 +144,8 @@ def check_content(work, version):
 
 def check_android_inputs(work, version):
     android = work / "versions" / version / "android"
-    command = [android / "online_inputs.py"] if version == "2.4.0" else [android / "package-assets.py", "--check-only"]
+    mode = mode_for(registered(work), version)
+    command = [android / "online_inputs.py"] if mode == "online" else [android / "package-assets.py", "--check-only"]
     node = os.environ.get("BZ_NODE_BIN") or shutil.which("node")
     subprocess.run([sys.executable, "-B", *command], cwd=work, check=True, env={**os.environ, "BZ_NODE_BIN": node})
 
@@ -158,16 +165,23 @@ def publish(paths, output, version, rules):
 
 
 def main():
-    args = arguments()
     if sys.version_info < (3, 11):
         raise ValueError("请使用 Python 3.11 或更高版本。")
-    if not (KIT / "source-kit.json").is_file():
+    source_root = KIT
+    if not (KIT / "versions/manifest.json").is_file() and KIT.parts[-3:] == ("versions", "tools", "source-kit"):
+        source_root = KIT.parents[2]
+    editions = registered(source_root)
+    args = arguments(editions)
+    marker_file = KIT / "source-kit.json"
+    marker = None
+    if marker_file.is_file():
+        marker = json.loads(marker_file.read_text("utf-8"))
+        if marker.get("format") != 1 or set(marker.get("versions", [])) != set(editions.values()):
+            raise ValueError("此入口与源码包版本不匹配。")
+    elif not args.plan:
         raise ValueError("请先解压完整源码 ZIP，再运行包内根目录的 build.py。")
-    marker = json.loads((KIT / "source-kit.json").read_text("utf-8"))
-    if marker.get("format") != 1 or set(marker.get("versions", [])) != set(VERSIONS.values()):
-        raise ValueError("此入口与源码包版本不匹配。")
     if not args.restore_only:
-        version, rules, game, artifact, app, origin = options(args)
+        version, rules, game, artifact, app, origin = options(args, editions)
         print(json.dumps(dict(version=version, rules=rules, gameName=game, artifactName=artifact,
                               applicationID=app, server=origin), ensure_ascii=False, indent=2), flush=True)
         if args.plan:
