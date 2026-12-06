@@ -208,6 +208,8 @@ def build(work, version, game_name, artifact_name, application_id, origin, state
         stage_keys(root, state, keytool, node, record, online)
         env = {**os.environ, 'BZ_NODE_BIN': str(node), 'BZ_PYTHON': sys.executable,
                'BZ_ANDROID_TOOLCHAIN': str(tools), 'PYTHONDONTWRITEBYTECODE': '1'}
+        # Let Windows PowerShell 5.1 discover its own modules when invoked from PowerShell 7.
+        env.pop('PSMODULEPATH', None)
         cmd = ['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
                root / 'android/Build-APK.ps1', '-PackageVersion', version]
         if online:
