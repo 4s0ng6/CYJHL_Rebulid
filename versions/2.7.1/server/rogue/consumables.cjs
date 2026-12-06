@@ -1,0 +1,25 @@
+const {plan} = require('../exploration/consumable-content.cjs');
+function rpc(method, p = {}) {
+  if (method !== 'rgUseItem') return null;
+  const store = require('../store.cjs'), R = require('./state.cjs');
+  const invalid = Error('道具、数量或当前库存无效');
+  let applied;
+  try {
+    store.update(role => {
+      const target = role.rogueRun?.role;
+      // Validate the transaction draft and construct the native entity once.
+      // Refusal exits before revision changes or any durable write.
+      applied = plan(target, p);
+      if (!applied) throw invalid;
+      target.itemObj[applied.id] -= applied.n;
+      Object.assign(target.baseValueAy, applied.values);
+    });
+  } catch (error) {
+    if (error !== invalid) throw error;
+    return {eRet: 0, message: invalid.message};
+  }
+  const run = store.get().rogueRun;
+  return {...R.current(run), ...(Object.keys(applied.rewardArray).length ? {rewardArray: applied.rewardArray} : {}),
+    note: {rogueCh: R.delta(run)}};
+}
+module.exports = {rpc, plan};

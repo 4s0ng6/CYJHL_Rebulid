@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>模块管理 · 暴走英雄坛</title><link rel="stylesheet" href="/admin-theme.css">
+  <script defer src="/admin-assets/model.js"></script><script defer src="/admin-assets/ui.js"></script>
+  <script defer src="/admin-assets/modules.js"></script>
+</head>
+<body data-page="modules"><div id="navigation"></div><div class="page-shell"><header id="topbar"></header><main>
+  <div class="page-heading"><div><h1>模块管理</h1><p>设置保存后对所有区服生效。</p></div></div>
+  <p id="page-status" class="status" role="alert"></p>
+  <div id="page-content" hidden>
+    <section class="card">
+      <h2>限时活动</h2><p>首次启动后默认开放 90 天，所有区服共用排期。</p>
+      <form id="activity-form">
+        <label class="field">活动<select id="activity-id"></select></label>
+        <div class="field-grid two">
+          <label class="field">开放时间（北京时间）<input type="datetime-local" id="activity-start" required></label>
+          <label class="field">持续天数<input type="number" min="0.00001" step="any" id="activity-days" required></label>
+        </div>
+        <div class="row section-gap"><label><input type="checkbox" id="activity-enabled"> 允许开放</label>
+          <button type="submit">保存排期</button><button id="activity-refresh" type="button" class="secondary">刷新活动排期</button></div>
+        <p id="activity-end" class="help"></p><p id="activity-status" class="status" role="status"></p>
+      </form>
+    </section>
+    <section class="card" id="package-panel">
+      <div class="card-header"><div><h2>外部模块</h2><p>可在此核对已安装的 ZIP。旧铁匠工坊配方包可直接删除。</p></div>
+        <a href="/api/admin/modules/guide" target="_blank" rel="noopener">模块制作规则 ↗</a></div>
+      <form id="package-upload">
+        <div class="field-grid two"><label class="field">模块包（ZIP）<input id="package-file" type="file" accept=".zip,application/zip" required></label>
+          <label class="field">制作者提供的 SHA-256（选填）<input id="package-sha" type="text" pattern="[a-fA-F0-9]{64}" maxlength="64" spellcheck="false" autocomplete="off"></label></div>
+        <div class="row section-gap"><button type="submit">校验并上传</button>
+          <button class="secondary" type="button" id="packages-refresh">刷新清单</button></div>
+      </form>
+      <p class="status" id="packages-status" role="status"></p>
+      <div id="package-list"></div>
+    </section>
+    <section class="card"><h2>玩法开关</h2><form id="module-form" class="section-gap">
+      <div class="row"><label><input type="checkbox" name="graspModification"> 武学领悟修改</label>
+        <label><input type="checkbox" name="innerFusion"> 内功融合</label><button type="submit">保存开关</button></div>
+      <p class="status" id="module-status" role="status"></p>
+    </form></section>
+    <section class="card">
+      <details id="builtin-panel"><summary id="builtin-summary">内置模块清单</summary>
+        <div class="section-gap"><label class="field">查找内容契约、共享规则或协议
+          <input id="builtin-filter" type="search" autocomplete="off"></label></div>
+        <div class="section-gap" id="builtin-list"></div>
+      </details>
+      <details class="section-gap" id="implementation-panel"><summary id="implementation-summary">已安装的实现文件</summary>
+        <label class="field section-gap">按文件名或路径查找<input type="search" id="implementation-filter" autocomplete="off"></label>
+        <p id="implementation-count" class="help section-gap" role="status"></p>
+        <ul id="implementation-list"></ul>
+        <button id="implementation-more" class="secondary small" type="button" hidden>显示更多文件</button>
+      </details>
+    </section>
+    <section class="card section-gap"><h2>内功融合计分</h2>
+      <p>外来本底按双倍计分，道天诀按 1.5 倍。数量加分每两条增加一档，前两条不加分，第三、四条各加 1 分，第五、六条各加 2 分，依此类推。超过总分上限时，当前内功的全部词条失效。</p>
+      <form id="fusion-rules" class="section-gap">
+        <div class="row"><label class="field">总分上限（0 至 26）<input id="fusion-limit" type="number" min="0" max="26" step="any" required></label>
+          <label class="field">内功<select id="fusion-art"></select></label></div>
+        <div class="table-wrap section-gap"><table class="mobile-cards"><thead><tr><th>词条</th><th>类别</th><th>基础分</th><th>匹配分</th></tr></thead>
+          <tbody id="fusion-scores"></tbody></table></div>
+        <button type="submit" class="section-gap">保存分值与上限</button>
+        <button type="button" class="secondary" id="fusion-refresh">重新读取</button>
+        <p class="status" id="fusion-status" role="status"></p>
+      </form>
+    </section>
+  </div>
+</main></div></body></html>

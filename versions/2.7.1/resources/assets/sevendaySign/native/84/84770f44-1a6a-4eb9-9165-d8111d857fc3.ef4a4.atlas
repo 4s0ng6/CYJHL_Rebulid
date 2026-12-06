@@ -1,0 +1,208 @@
+
+zhounianqingZZ.png
+size: 2040,2040
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+bi1
+  rotate: true
+  xy: 79, 1904
+  size: 134, 247
+  orig: 134, 252
+  offset: 0, 5
+  index: -1
+bi2
+  rotate: true
+  xy: 328, 1904
+  size: 134, 247
+  orig: 134, 252
+  offset: 0, 5
+  index: -1
+bi3
+  rotate: true
+  xy: 1164, 1889
+  size: 149, 315
+  orig: 154, 318
+  offset: 2, 0
+  index: -1
+bi4
+  rotate: true
+  xy: 846, 1889
+  size: 149, 316
+  orig: 155, 317
+  offset: 3, 0
+  index: -1
+caidailz_00
+  rotate: false
+  xy: 768, 1289
+  size: 747, 302
+  orig: 1024, 512
+  offset: 49, 118
+  index: -1
+caidailz_03
+  rotate: false
+  xy: 1107, 1593
+  size: 684, 274
+  orig: 1024, 512
+  offset: 203, 179
+  index: -1
+caidailz_06
+  rotate: false
+  xy: 0, 1390
+  size: 766, 286
+  orig: 1024, 512
+  offset: 156, 140
+  index: -1
+caidailz_09
+  rotate: false
+  xy: 660, 925
+  size: 905, 334
+  orig: 1024, 512
+  offset: 107, 101
+  index: -1
+caidailz_12
+  rotate: false
+  xy: 438, 176
+  size: 820, 394
+  orig: 1024, 512
+  offset: 57, 56
+  index: -1
+caidailz_18
+  rotate: false
+  xy: 461, 572
+  size: 866, 351
+  orig: 1024, 512
+  offset: 123, 135
+  index: -1
+caidailz_21
+  rotate: false
+  xy: 1329, 528
+  size: 678, 362
+  orig: 1024, 512
+  offset: 136, 130
+  index: -1
+caidailz_24
+  rotate: false
+  xy: 1481, 1871
+  size: 276, 167
+  orig: 1024, 512
+  offset: 104, 139
+  index: -1
+caidailz_27
+  rotate: true
+  xy: 0, 1986
+  size: 52, 77
+  orig: 1024, 512
+  offset: 72, 205
+  index: -1
+shenti1
+  rotate: true
+  xy: 1517, 1261
+  size: 330, 391
+  orig: 331, 391
+  offset: 0, 0
+  index: -1
+shenti2
+  rotate: true
+  xy: 1567, 892
+  size: 367, 391
+  orig: 375, 391
+  offset: 8, 0
+  index: -1
+shou1
+  rotate: false
+  xy: 569, 1678
+  size: 267, 221
+  orig: 269, 225
+  offset: 1, 4
+  index: -1
+shou2
+  rotate: false
+  xy: 838, 1666
+  size: 267, 221
+  orig: 269, 225
+  offset: 1, 4
+  index: -1
+tou
+  rotate: false
+  xy: 1260, 76
+  size: 638, 450
+  orig: 638, 451
+  offset: 0, 1
+  index: -1
+zhounianqingZZ_2
+  rotate: false
+  xy: 0, 713
+  size: 459, 369
+  orig: 459, 369
+  offset: 0, 0
+  index: -1
+zhounianqingZZ_3
+  rotate: false
+  xy: 281, 1713
+  size: 286, 189
+  orig: 287, 190
+  offset: 1, 1
+  index: -1
+zhounianqingZZ_4
+  rotate: false
+  xy: 0, 1084
+  size: 658, 304
+  orig: 658, 304
+  offset: 0, 0
+  index: -1
+zhounianqingZZ_by
+  rotate: false
+  xy: 577, 1901
+  size: 267, 137
+  orig: 267, 137
+  offset: 0, 0
+  index: -1
+zhounianqingZZ_ds
+  rotate: false
+  xy: 1759, 1869
+  size: 279, 169
+  orig: 282, 183
+  offset: 3, 8
+  index: -1
+zhounianqingZZ_dz
+  rotate: false
+  xy: 0, 1727
+  size: 279, 175
+  orig: 282, 183
+  offset: 3, 8
+  index: -1
+zhounianqingZZ_g
+  rotate: true
+  xy: 0, 243
+  size: 468, 436
+  orig: 506, 469
+  offset: 16, 5
+  index: -1
+
+zhounianqingZZ2.png
+size: 1256,1256
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+caidailz_15
+  rotate: false
+  xy: 0, 395
+  size: 776, 453
+  orig: 1024, 512
+  offset: 155, 18
+  index: -1
+lihe
+  rotate: false
+  xy: 794, 709
+  size: 459, 544
+  orig: 528, 559
+  offset: 35, 1
+  index: -1
+zhounianqingZZ_g1
+  rotate: false
+  xy: 0, 850
+  size: 792, 403
+  orig: 850, 438
+  offset: 29, 0
+  index: -1

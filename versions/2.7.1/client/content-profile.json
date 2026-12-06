@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "engine": "cocos2d-js",
+  "files": {
+    "battle": {
+      "base": "runtime",
+      "path": "index.b76a4.js",
+      "sha256": "6cafa12ce71f0344a65cc18b783b5a076ca09da3b96568ef53e2bff394df4e39",
+      "bytes": 3951876
+    },
+    "browserScripts": {
+      "base": "assets",
+      "path": "scripts/index.b76a4.js",
+      "sha256": "4801c9c90de8633c31e34a16d6b7d0b153446e073f6057395c30fa8be45db6e9",
+      "bytes": 3951970
+    },
+    "uiScripts": {
+      "base": "assets",
+      "path": "scripts2/index.cdc64.js",
+      "sha256": "8ab1d9816c9de15646a2dd7930a6c30bb8072c025d65a5680f2fca5811fb5e33",
+      "bytes": 2749686
+    },
+    "protocol": {
+      "base": "assets",
+      "path": "proto/index.bb766.js",
+      "sha256": "27761c82032c888cd3582ccc8aa19008a76c94abae1ad4da1ab25141f5f51ef3",
+      "bytes": 2789596
+    },
+    "engine": {
+      "base": "runtime",
+      "path": "cocos2d-js-min.71e01.js",
+      "sha256": "b98868255b2acf77199bcaf4e8a4be922be5da945577c5cfb2f7b8bc1301789e",
+      "bytes": 1867056
+    },
+    "settings": {
+      "base": "bootstrap",
+      "path": "src/settings.b2f95.js",
+      "sha256": "1a4f07e07fcaf77e468cc8235af09e281c82ef12a91660c423745ccb71e92e82",
+      "bytes": 1272
+    },
+    "main": {
+      "base": "bootstrap",
+      "path": "main.83f7f.js",
+      "sha256": "c38b8dd669061bdc4f0e2cd436b35371801fff1e6b4b631842425de7a1b7629f",
+      "bytes": 5325
+    },
+    "style": {
+      "base": "bootstrap",
+      "path": "style-mobile.74434.css",
+      "sha256": "7190c33c32360ce39ea0eb9278987c1e3a8c53daef98abc7d024c64251a58cf0",
+      "bytes": 2573
+    },
+    "install": {
+      "base": "assets",
+      "path": "scripts3/index.44882.js",
+      "sha256": "a476257fd2f56f41a17a9de5df522d12630a994de2357cfa4a3c1639536e05ef",
+      "bytes": 3310256
+    },
+    "installMain": {
+      "base": "assets",
+      "path": "main/index.341cf.js",
+      "sha256": "70f75b627ad69325cc384b23698804606c90df214230d3cc7e671861e13428d5",
+      "bytes": 631000
+    }
+  },
+  "configs": {
+    "battle-config.json": "6c51452db2a9cddc4a538d88bdaf7880bb497188d642f6cbe10900e098df6668",
+    "client-extra.json": "7861edc8b4c39159e95b6ec24d24dec1deba063a8e32ef78c124cb44585d3469",
+    "constants.json": "34a6e2d452d018628169933149bb9a2510aa79cee755bd5c93a6335519e9efc5",
+    "equipment-extra.json": "420a86c3140a95d9b514575c6134516cf1f403592843e15d93b9766dccb511ea",
+    "extended.json": "fec2ed88e2308241f303eb151aec6d88daa388bbd4029cda70c580b3c37234ab",
+    "http.json": "0390b0cf7205adf46f594b5e3d20f3f2d88aeff955769565c2c556c215103176",
+    "skills-extra.json": "50b2eda9adcb62e959e1944d654f3d983649d01e0aca52ac2ccf388cab2d3f2a",
+    "social.json": "3add29022bdf620be8099308688f4ba2c032c9ce9d2a3f8fd7411bfdb1d18218",
+    "systems.json": "b7d3599edc9d0e0b64fc705dddf5896f4137b210c499e2745cd92acd1dafdc82",
+    "tables.json": "500c7162e26a2abbc301c5bcaf62314e4cc354df97dc78cbd8de360eec2685da"
+  },
+  "localRules": {
+    "rules/endless-cycle.js": "7ebf73c114deb4505dad0d66a0e57caee8f25b262276f6050b0506dde23332f4",
+    "rules/cycle-data.js": "2bf1acd55cc0165534e5462adb6c77510ab5e95f4de0ca782be10e247faa7083",
+    "rules/final-grasp-combat.js": "3eaa3c82f2fc37c74b28b89596582d832ea5e9de9fa01934466428918796c2fd",
+    "rules/final-grasp-data.js": "19de08ebc3d051f43359baf59b206c95a482bc91d29c72461f385a10d7209b8d",
+    "rules/final-grasp-poison.js": "44b15511f532d11456050657ed9bb4c5cbb442de6b7ae10788d3fdf809e230a5",
+    "rules/fire-blade.js": "55e9afa58038d91ee0b194117c5ec82a561525af0e37d2e1b3ac10cfc1781dd9",
+    "rules/five-school-advanced.js": "f5424810ca5a5c3257a278cdc2a06edaad1dcd107c7623e3fe66002f277cec04",
+    "rules/five-school-combat.js": "62ded97599b385ccbde0428c93677ad2097bcc222de6ff50a4b94701bedf3b7e",
+    "rules/five-school-data.js": "2a04086f37be5f4eb41147ce29fd94b1b47ce232efcd05868c67ceed37eb5ee5",
+    "rules/four-school-combat.js": "b58594071ebbd489accbd668543966b88ba8900278bfd5e94a04abd10d1fd08d",
+    "rules/four-school-data.js": "0d39cfd791c312ab9dae4800e6b7e72a30eee37e5bfca73ccbc0892a641e0597",
+    "rules/gem-reflection.js": "f043e598152a5607775d3ec958e99bedcd750bc2229bc00867fca28e7df77947",
+    "rules/grasp-additions-data.js": "8b6e3531308a0b8fa1932671c568cc333e408d67965ceb0d5d6d776b635fde29",
+    "rules/inner-fusion-combat.js": "8975e2a34179b5650ff438f0b709f9c615c04798976696d3c50fdb7adeeedd65",
+    "rules/inner-fusion-copy.js": "d85719d0845370348fcd2f341624c5b4f8d8a44820b6021bf51f2f5daeb771fe",
+    "rules/inner-fusion-effects.js": "b41d751b8d3881ad2ff41044de6fa13681150267d01e61364d9953ca90dc719e",
+    "rules/inner-fusion-enhancements.js": "b039b617a054fc44351f63134af641a09f584fbfda1494a797284d044752799e",
+    "rules/inner-fusion-matches.js": "d77ae8a906840a4c54be4032827f6f798a6e4a4eefdce53df82d25cd86f48dd2",
+    "rules/native-school-combat.js": "df505cf6ebc0038e01fe2c0030d8822eb59f3913fe745d74ff86700a66f6c558",
+    "rules/native-school-data.js": "1ebb6fe51be6595362d5694171dd489bb3e72092b2e9161911613fc692767bfd",
+    "rules/overlord-blade.js": "31f2c1ff75b86139b11e85097233d82a9ad987c27cb0974f1b1defe7ef2e4702",
+    "rules/player-resource-limits.js": "566b0b79ccb8d16c312a1a49101609e87d71e55ccb80d36a56625668e6ab1c5c",
+    "rules/rule-composition.js": "a94b5eb357c977752ced9b4cb10ccb848d08c5c25241f3d5972b6d2a3132b3ca",
+    "rules/seven-school-extra.js": "d3fe7a559a44361484b42e1d3582ad038bdf13d2c56f98e5a9e90c058c5eda64",
+    "rules/shadow-blades.js": "707183dfa2e904db8b6a47a2646dcfb8ab6accf3df6dfe10bab5e7219e7b827d",
+    "rules/shengyuan-artifacts.js": "2c7ddb18e58ec3d6cc6766fa7874eda76bdf5cf91ad03442184cf768c3add4eb"
+  }
+}

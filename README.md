@@ -10,13 +10,13 @@ Each new source release includes one Windows build script per version, listed be
 
 | Version | Windows build script | Output |
 | --- | --- | --- |
-| 2.4.0 (online) | [`build-2.4.0.cmd`](build-2.4.0.cmd) | APK and matching server ZIP |
+| 2.7.1 (online) | [`build-2.7.1.cmd`](build-2.7.1.cmd) | APK and matching server ZIP |
 | 0.8.0 (standalone) | [`build-0.8.0.cmd`](build-0.8.0.cmd) | APK with embedded server and game assets |
 
 Preview the online settings in PowerShell before downloading or building.
 
 ```powershell
-.\build-2.4.0.cmd --plan --rules base --server game.example.com
+.\build-2.7.1.cmd --plan --rules base --server game.example.com
 ```
 
 [node-license]: versions/0.8.0/android/licenses/NODE-LICENSE.txt

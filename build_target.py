@@ -88,6 +88,9 @@ def configure(work, version, game_name, application_id, origin, build_number):
     document = tree.getroot()
     original_package = document.attrib['package']
     document.set('package', application_id)
+    # A server-only edition retains the last shipped shell in its source tree.
+    # The kit's separate, user-signed APK is built from the selected source.
+    document.set(f'{{{ANDROID}}}versionName', version)
     document.set(f'{{{ANDROID}}}versionCode', str(build_number))
     app = document.find('application')
     app.set(f'{{{ANDROID}}}label', '@string/source_kit_game_name')
@@ -199,7 +202,8 @@ def build(work, version, game_name, artifact_name, application_id, origin, state
         record_file = state / 'build-number.json'
         record = json.loads(record_file.read_text('utf-8')) if record_file.exists() else {}
         row = next(r for r in json.loads((work / 'versions/manifest.json').read_text('utf-8'))['versions'] if r['version'] == version)
-        number = max(row['releasedBuild'] + 1, row.get('sourceBuild', 0), record.get('build', 0) + 1)
+        number = max(row['releasedBuild'] + 1, row.get('sourceBuild', 0),
+                     row.get('sourceServerBuild', row['serverBuild']), record.get('build', 0) + 1)
         configure(work, version, game_name, application_id, origin, number)
         stage_keys(root, state, keytool, node, record, online)
         env = {**os.environ, 'BZ_NODE_BIN': str(node), 'BZ_PYTHON': sys.executable,

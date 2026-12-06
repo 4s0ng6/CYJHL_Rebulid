@@ -1,0 +1,72 @@
+const store=require('./store.cjs'),T=require('./config/tables.json'),B=require('./config/battle-config.json').tables,inventory=require('./gameplay-inventory.cjs');
+const {integer,quantity}=require('./consumable-quantity.cjs');
+const effects=new Set([2,3,4,5,6,14,15,20,23,25,26,28,29,32,33,47,57,70,78,81]);
+const failed=message=>({eRet:0,message,localUnsupported:true});
+function restoreAfterBattle(role, tower = false) {
+  if (!(role.bloodEndTime > Date.now())) return false;
+  // Rebuild the returning character's limits: a combatant may still have
+  // a temporary stat loss or be in a different form when the fight ends.
+  const extras = tower ? require('./tower/state.cjs').battleData(role) : {};
+  const player = require('./battle-runtime.cjs').player(role, extras);
+  role.baseValueAy[27] = role.baseValueAy[28] = player.hp.finalValue;
+  role.baseValueAy[29] = player.mp.finalValue;
+  return true;
+}
+function rpc(method,p){
+  if(method!=='useItem')return null;
+  const training=require('./training-consumables.cjs').rpc(method,p);if(training)return training;
+  const fashion=require('./fixed-fashion-gifts.cjs').rpc(method,p);if(fashion)return fashion;
+  const potential=require('./fixed-potential-gifts.cjs').rpc(method,p);if(potential)return potential;
+  const resources=require('./fixed-resource-gifts.cjs').rpc(method,p);if(resources)return resources;
+  const verified=require('./verified-gifts.cjs').rpc(method,p);if(verified)return verified;
+  const id=integer(p.itemID),item=T.item[id],n=quantity(p.itemNum,999);
+  if(!item||item.Type!==2||!effects.has(item.Effect))return null;
+  const role=store.get();
+  const temporary=!!p.tower&&!!role.towerRun&&!!B.lh_temporary[id]&&inventory.count(role,id)<n;
+  const owned=temporary?role.towerRun.items[id]??0:inventory.count(role,id);
+  if(!Number.isSafeInteger(n)||!Number.isSafeInteger(owned)||owned<n)return {eRet:2};
+  const effect=item.Effect;
+  let limits;
+  if([2,3,4,6,23,25,33,47].includes(effect))limits=require('./battle-runtime.cjs').player(role,p.tower&&role.towerRun?require('./tower/state.cjs').battleData(role):{});
+  if(effect===4&&limits.age.finalValue<16)return {eRet:2};
+  if(effect===5){
+    const book=B.master_book[id];
+    if(!book||!T.skill[item.Data1]||role.skillMap[item.Data1])return {eRet:2};
+    if(!require('./gameplay-conditions.cjs').book(role,book))return {eRet:2};
+    if(n!==1)return {eRet:2};
+  }
+  if(effect===20&&(n!==1||!B.formula[item.Data1]||(role.formulaArr||[]).map(Number).includes(item.Data1)))return {eRet:5};
+  if([26,28,70,78,81].includes(effect)&&n!==1)return {eRet:2};
+  if(effect===26&&(!B.mount[item.Data1]||Object.hasOwn(role.mountsObj||{},item.Data1))||effect===28&&(!B.player_title[item.Data1]||Object.hasOwn(role.titleObj||{},item.Data1))||effect===70&&(!B.helper[item.Data1]||role.housekeeper?.helperIdArr?.includes(item.Data1))||effect===78&&(!B.Cosmetic[item.Data1]||role.wArr?.includes(item.Data1))||effect===81&&(!B.weaponskin[item.Data1]||role.weaponSkins?.includes(item.Data1)))return {eRet:2};
+  if(effect===57&&(!item.SpecialData.length||!item.SpecialData.every(k=>B.skill_Trick[k])))return failed('该口诀包裹缺少原版内容配置');
+  if(effect===47){const max=Math.max(0,...Object.entries(role.skillMap).filter(([k])=>T.skill[k]?.Type===3).map(([,v])=>v[0]))*Number(require('./config/constants.json')[33]);if(role.baseValueAy[32]+item.Data1*n>max)return {eRet:2};}
+  const result={eRet:1,itemID:id,itemNum:n};
+  store.update(r=>{
+    if(temporary)r.towerRun.items[id]-=n;else inventory.change(r,id,-n);const b=r.baseValueAy;
+    switch(effect){
+      case 2:b[27]=Math.min(limits.hp.limit,b[27]+item.Data1*n);break;
+      case 3:b[29]=Math.min(limits.mp.finalValue,b[29]+item.Data1*n);break;
+      case 4:b[21]+=item.Data1*n;break;
+      case 5:r.skillMap[item.Data1]=[1,0,0];require('./skill-catalog.cjs').unlock(r);break;
+      case 6:b[28]=Math.min(limits.hp.finalValue,b[28]+item.Data1*n);break;
+      case 14:b[42]=0;break;
+      case 15:b[41]=item.Data1===0?0:Math.max(0,b[41]+item.Data1*n);break;
+      case 20:(r.formulaArr||=[]).push(item.Data1);result.formulaID=item.Data1;break;
+      case 23:case 33:b[27]=b[28]=limits.hp.finalValue;b[29]=limits.mp.finalValue;break;
+      case 25:b[27]=Math.min(limits.hp.limit,b[27]+item.Data1*n);b[29]=Math.min(limits.mp.finalValue,b[29]+item.Data2*n);break;
+      case 26:r.mountsObj||={e:0};r.mountsObj[item.Data1]=1;r.mountsObj.e=item.Data1;result.mountID=item.Data1;break;
+      case 28:r.titleObj||={};r.titleObj[item.Data1]=1;result.titleID=item.Data1;break;
+      case 29:r.bloodEndTime=Math.max(Date.now(),r.bloodEndTime||0)+item.Data1*n*1000;result.bloodEndTime=r.bloodEndTime;break;
+      case 32:result.hanyusuiTime=require('./training-rules.cjs').addHanyusui(r,item.Data1*n);break;
+      case 47:b[32]+=item.Data1*n;result.mpnum=item.Data1*n;break;
+      case 57:r.skillGrasp||={skillGrasp:{},knackBag:[]};result.getKnackIds=Array.from({length:n},()=>item.SpecialData).flat();r.skillGrasp.knackBag.push(...result.getKnackIds);result.knackBag=require('./grasp-policy.cjs').publicGrasp(r.skillGrasp).knackBag;break;
+      case 70:r.housekeeper||={};r.housekeeper.helperIdArr||=[];r.housekeeper.helperIdArr.push(item.Data1);result.housekeeper={helperId:item.Data1};break;
+      case 78:r.wArr||=[];if(!r.wArr.includes(item.Data1))r.wArr.push(item.Data1);r.wId=item.Data1;result.wId=r.wId;result.wArr=r.wArr;break;
+      case 81:r.weaponSkins||=[];r.weaponSkins.push(item.Data1);result.weaponSkinId=item.Data1;break;
+    }
+  });
+  if(effect===32)result.localTrainingState=require('./training-rules.cjs').clientState(store.get());
+  if(temporary)result.towerItemNum=store.get().towerRun.items[id];
+  return result;
+}
+module.exports={rpc,restoreAfterBattle};
