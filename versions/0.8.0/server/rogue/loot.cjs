@@ -2,6 +2,24 @@
 // Refreshing replaces a whole choice page; its previous slot types are outcomes,
 // not permanent restrictions on the next draw.
 const crypto=require('node:crypto');
+const opponentChoices=opponent=>{
+  // The fallback mirror borrows the player's build for combat. It supplies
+  // no separate inventory, even though the battle actor has those fields.
+  if(!opponent||opponent.realmUnknown&&opponent.baseValueAy?.[1]==='天机试炼者')return [];
+  return [
+    ...Object.entries(opponent.treasure||{}).filter(([,n])=>n>0).map(([id])=>'b_'+id),
+    ...Object.entries(opponent.books||{}).filter(([,n])=>n>0).map(([id])=>Number(id)),
+  ];
+};
+function freezeOpponent(run,opponent){
+  run.pvpLoot={point:run.mapData.td.pId,choices:opponentChoices(opponent)};
+}
+function preferredChoices(run){
+  const frozen=run.pvpLoot;
+  if(frozen?.point===run.mapData.td.pId&&Array.isArray(frozen.choices))return new Set(frozen.choices);
+  // Previously cleared nodes stored the already-frozen opponent, not a live account.
+  return new Set(opponentChoices(run.pvpOpponent));
+}
 function weights(text){
   if(typeof text!=='string'||text==='0')return null;
   const rows=text.split('|').map(line=>line.split(',').map(Number));
@@ -9,12 +27,17 @@ function weights(text){
   const result=rows.filter(([,weight])=>weight>0),total=result.reduce((sum,[,weight])=>sum+weight,0);
   return Number.isSafeInteger(total)&&total>0?result:null;
 }
+function chestPolicy(run,node){
+  const kinds=weights(node?.valuables);
+  if(!kinds)return null;
+  // Original help 6003730 gives each battle-chest slot equal category odds.
+  const battle=[1001,4001,6001].includes(node.type);
+  const preferred=node.type===6001?preferredChoices(run):null;
+  return {weights:battle?[[1,1],[2,1]]:kinds,rarities:[],preferred};
+}
 function policy(run){
   const R=require('./state.cjs'),node=R.trunk(run),map=run.mapData;
-  if(node&&node.valuables!=='0'){
-    const kinds=weights(node.valuables);
-    return kinds?{weights:kinds,rarities:[]}:null;
-  }
+  if(node&&node.valuables!=='0')return chestPolicy(run,node);
   // The starting talent promises treasure choices, not an ordinary mixed chest.
   if(map.f===0&&map.td.pId===0&&run.role.talentMap?.initialLoot>0)
     return {weights:[[1,1]],rarities:[]};
@@ -36,21 +59,24 @@ function draw(run,source,exclude=[],count=3){
   for(let i=0;i<count;i++){
     let roll=crypto.randomInt(total);
     const kind=source.weights.find(([,weight])=>(roll-=weight)<0)[0],reserved=[...exclude,...result];
-    let value=R.loot(run,kind,source.rarities,reserved);
-    // An exhausted category may use another permitted category. A zero-weight
-    // category, an event's other type, or a different rarity is never a fallback.
-    if(value===null)for(const [other]of source.weights){
-      if(other===kind)continue;
-      value=R.loot(run,other,source.rarities,reserved);if(value!==null)break;
-    }
+    const otherKinds=source.weights.map(([category])=>category).filter(category=>category!==kind);
+    const kinds=[kind,...otherKinds];
+    // Exhaust both eligible categories of frozen opponent loot before fallback.
+    const from=preferred=>{
+      for(const category of kinds){
+        const value=R.loot(run,category,source.rarities,reserved,preferred);
+        if(value!==null)return value;
+      }
+      return null;
+    };
+    const value=(source.preferred?.size?from(source.preferred):null)??from(null);
     if(value===null)break;
     result.push(value);
   }
   return result;
 }
 function chest(run){
-  const node=require('./state.cjs').trunk(run),kinds=weights(node?.valuables);
-  return kinds?draw(run,{weights:kinds,rarities:[]},run.mapData.td.zd.flat()):[];
+  return draw(run,chestPolicy(run,require('./state.cjs').trunk(run)),run.mapData.td.zd.flat());
 }
 function refresh(run){
   const source=policy(run);
@@ -58,4 +84,4 @@ function refresh(run){
   // its individual items may legitimately recur on a fresh independent draw.
   return source?draw(run,source,run.mapData.td.zd.slice(1).flat()):null;
 }
-module.exports={policy,draw,chest,refresh};
+module.exports={policy,draw,chest,refresh,freezeOpponent};

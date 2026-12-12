@@ -13,15 +13,17 @@ function opponent(roleID,run) {
 function begin(roleID,run,battles,p={}) {
   if (R.trunk(run)?.type!==6001 || !run.mapData.td.fs || run.mapData.ps.includes(run.mapData.td.pId)) return {eRet:0,message:'当前不是对决关卡'};
   if(run.mapData.fbz.length&&!run.mapData.fbs.length)return {eRet:0,message:'请先选择本层天象'};
+  const outwitSkill=Number(p.outwitSkill||0);
+  if(!Number.isInteger(outwitSkill)||(outwitSkill&&(![1982,1991].includes(outwitSkill)||!rt.player(run.role).getSkill(outwitSkill))))return {eRet:0,message:'尚未获得对应暗算技能'};
   const ghost=opponent(roleID,run);
   const seed=require('crypto').randomInt(1,0x7fffffff),floorBuff=run.mapData.fbs[0]||0,weather=R.B.rogue_floorbuff[floorBuff];
-  const attackRole=structuredClone(run.role),enemyRole=structuredClone(ghost),bs=create(attackRole,enemyRole,seed,floorBuff);
+  const attackRole=structuredClone(run.role),enemyRole=structuredClone(ghost),bs=create(attackRole,enemyRole,seed,floorBuff,outwitSkill);
   const localSpecialBattleID=require('node:crypto').randomUUID();
-  battles.set(String(roleID),{bs,run,attackRole,enemyRole,floorBuff,npcID:run.mapData.td.n,settled:false,pvp:true,startVitals:run.role.baseValueAy.slice(27,30),seed,roleRevisions:require('../battle/role-revisions.cjs').capture([roleID]),localSpecialBattleID});
-  return {eRet:1,localSpecialBattleID,localSpecialBattleRequestID:p.localSpecialBattleRequestID,randSeed:seed,AttckData:{...rt.snapshot(run.role),floorBuff,isBoss:0},EnemyData:rt.snapshot(ghost)};
+  battles.set(String(roleID),{bs,run,attackRole,enemyRole,floorBuff,outwitSkill,startCoins:bs.entityA.coins,npcID:run.mapData.td.n,settled:false,pvp:true,startVitals:run.role.baseValueAy.slice(27,30),seed,roleRevisions:require('../battle/role-revisions.cjs').capture([roleID]),localSpecialBattleID});
+  return {eRet:1,localSpecialBattleID,localSpecialBattleRequestID:p.localSpecialBattleRequestID,randSeed:seed,AttckData:{...rt.snapshot(run.role),...(outwitSkill?{outwitSkill}:{}),floorBuff,isBoss:0},EnemyData:rt.snapshot(ghost)};
 }
-function create(attackRole,enemyRole,seed,floorBuff){
-  const weather=R.B.rogue_floorbuff[floorBuff],a=rt.player(attackRole,{rogueFloorBuffs:weather?.playerbuff||'0'}),b=rt.player(enemyRole,{rogueFloorBuffs:weather?.enemybuff||'0'});
+function create(attackRole,enemyRole,seed,floorBuff,outwitSkill=0){
+  const weather=R.B.rogue_floorbuff[floorBuff],a=rt.player(attackRole,{...(outwitSkill?{outwitSkill}:{}),rogueFloorBuffs:weather?.playerbuff||'0'}),b=rt.player(enemyRole,{rogueFloorBuffs:weather?.enemybuff||'0'});
   a.roguePvpDmg=b.roguePvpDmg=true;b.hp.init();b.mp.init();b.initialHp=b.hp.remaining;b.initialHpLimit=b.hp.limit;b.auto=true;
   const bs=new (O.originalRequire('BattleSystem'))(seed,a,b,1);bs.start();return bs;
 }
@@ -29,16 +31,26 @@ function replay(roleID,p,battles) {
   const f=battles.get(String(roleID));
   if(!require('./battle.cjs').matches(f,p))return require('./battle.cjs').rejected(p);
   if(!f?.pvp||f.settled||p.seed!==f.seed||!Array.isArray(p.actionArr)||p.actionArr.length>1000)return {eRet:0,message:'对决记录无效'};
-  if (f.replayed) return {eRet:0,message:'对决已结算'};
-  const bs=create(f.attackRole,f.enemyRole,f.seed,f.floorBuff);
+  const replayInput=JSON.stringify(p.actionArr);
+  // A verified replay may wait for its durable reward transaction to succeed.
+  if(f.replayed)return f.replayInput===replayInput?{eRet:1}:{eRet:0,message:'对决记录与待结算记录不符'};
+  const bs=create(f.attackRole,f.enemyRole,f.seed,f.floorBuff,f.outwitSkill);
   const types=O.originalRequire('BtActionType').BtActionType||O.originalRequire('BtActionType');
   for(const action of p.actionArr) {
-    if(bs.over)break;
+    if(bs.over)return {eRet:0,message:'对决结束后不能继续行动'};
     if(String(action.id)!==String(roleID))return {eRet:0,message:'对决行动角色无效'};
     if(String(bs.attacker.battleID)!==String(roleID)&&![types.CONCEDE,types.ESC].includes(action.t))return {eRet:0,message:'尚未轮到我方行动'};
     switch(action.t){
-      case types.SKILL: if(!bs.entityA.getSkill(action.skillID)||!bs.entityA.isUltimateSkillAvailable(action.skillID))return {eRet:0,message:'武学不可用'};bs.castSkill(String(roleID),action.skillID,0,action.useMp||0);break;
-      case types.BREATHE:bs.breathe(String(roleID));break;
+      case types.SKILL: {
+        const skillID=Number(action.skillID),isOutwit=[1982,1991].includes(skillID);
+        const wrongOpening=bs.outwit&&skillID!==f.outwitSkill;
+        const unavailableOutwit=isOutwit&&(!bs.outwit||skillID!==f.outwitSkill);
+        if(wrongOpening||unavailableOutwit||!bs.entityA.getSkill(skillID)||!bs.entityA.isUltimateSkillAvailable(skillID))
+          return {eRet:0,message:'武学不可用'};
+        bs.castSkill(String(roleID),skillID,0,action.useMp||0);
+        break;
+      }
+      case types.BREATHE:if(bs.outwit)return {eRet:0,message:'请先完成开场暗算'};bs.breathe(String(roleID));break;
       case types.CONCEDE:bs.concede(String(roleID));break;
       case types.ESC:bs.escape(String(roleID));break;
       default:return {eRet:0,message:'对决行动类型无效'};
@@ -46,7 +58,8 @@ function replay(roleID,p,battles) {
     bs.flush();
   }
   if(!bs.over)return {eRet:0,message:'对决尚未结束'};
-  f.bs=bs;f.replayed=true;const b=f.run.role.baseValueAy;b[27]=Math.max(0,bs.entityA.hp.remaining);b[28]=bs.entityA.hp.limit;b[29]=bs.entityA.mp.remaining;
+  f.bs=bs;f.replayed=true;f.replayInput=replayInput;const b=f.run.role.baseValueAy;b[27]=Math.max(0,bs.entityA.hp.remaining);b[28]=bs.entityA.hp.limit;b[29]=bs.entityA.mp.remaining;
+  b[35]+=Math.max(0,bs.entityA.coins-f.startCoins);
   return {eRet:1};
 }
 module.exports={begin,replay,opponent};

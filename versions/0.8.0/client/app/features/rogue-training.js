@@ -49,7 +49,46 @@ export function installRogueTraining() {
     MC.off(historyKey,history,model);model.onHistoryEnter=function(name,data){if(data.eRet===1)this.difficulty=data.levelId;return history.call(this,name,data);};if(hasHistory)MC.on(historyKey,model.onHistoryEnter,model);
     const rogueMgr=req('RogueMgr').RogueMgr,enter=rogueMgr.enter;
     const ranks=req('RogueGloryList').default.prototype,rankUpdate=ranks.update;
-    ranks.update=function(dt){rankUpdate.call(this,dt);this.rankElapsed=(this.rankElapsed||0)+dt;if(this.rankElapsed>=5){this.rankElapsed=0;if(!document.hidden)req('NetMgr').NetMgr.http.sendRequest(H.ROGUE_HONOR_RANK,{},null,false);}};
+    MC.on(H.GET_ROGUE_DATA,(_,data)=>{
+      if (data.eRet===1 && data.tutorialReward) req('StoryDialogMgr').default.addShowRewardUI1(data.tutorialReward,0,{});
+    },S);
+    const checkRewards=ranks.checkReward;
+    ranks.checkReward=function(){
+      const shown=this.localShownQuarterRewards ||= new Set();
+      const fresh=(this.data.rewardArr||[]).filter(row=>!shown.has(row.localQuarter));
+      if (!fresh.length) return;
+      for (const row of fresh) shown.add(row.localQuarter);
+      const data=this.data;
+      this.data={...data,rewardArr:fresh};
+      try { return checkRewards.call(this); } finally { this.data=data; }
+    };
+    const rankDialog=req('RogueGloryRewardUI').default.prototype;
+    rankDialog.onClickBtn=function(){
+      const row=this.data[this._idx];
+      req('NetMgr').NetMgr.http.sendRequest(H.ROGUE_GET_RANK_REWARD,{seasonId:row.season,localQuarter:row.localQuarter});
+    };
+    // Use the displayed period even if the confirmation crosses a reset.
+    const glory=req('RogueGloryUI').default || req('RogueGloryUI').RogueGloryUI;
+    const honorData=glory.prototype.onGetHonorData;
+    glory.prototype.onGetHonorData=function(name,data){
+      model.localHonorPeriods={localWeek:data.localWeek,localMonth:data.localMonth};
+      return honorData.apply(this,arguments);
+    };
+    model.reqReceiveHonorReward=function(id){
+      req('NetMgr').NetMgr.http.sendRequest(H.ROGUE_RECEIVE_HONOR,{id,localMonth:this.localHonorPeriods?.localMonth});
+    };
+    model.reqReceiveWeekReward=function(){
+      req('NetMgr').NetMgr.http.sendRequest(H.ROGUE_HONOR_WEEK_REWARD,{localWeek:this.localHonorPeriods?.localWeek});
+    };
+    ranks.update=function(dt){
+      rankUpdate.call(this,dt);
+      if(this.data?.localRankIncomplete) this.timeLabel.string+='（历史成绩待核实）';
+      this.rankElapsed=(this.rankElapsed||0)+dt;
+      if(this.rankElapsed>=5){
+        this.rankElapsed=0;
+        if(!document.hidden)req('NetMgr').NetMgr.http.sendRequest(H.ROGUE_HONOR_RANK,{},null,false);
+      }
+    };
     const instantRewards=rogueMgr.instantShowAllReward;
     rogueMgr.instantShowAllReward=function(data){if(Object.keys(data.equipObj||{}).length&&!Object.keys(data.rewardArray||{}).length)req('StoryDialogMgr').default.addShowRewardUI1({},data.taskID||0,data.equipObj);return instantRewards.apply(this,arguments);};
     model.checkTaskTips=function(){for(const npc of Object.values(this.npcs))if(npc&&cc.isValid(npc.node))npc.checkTaskTip();};
@@ -75,6 +114,8 @@ export function installRogueTraining() {
         panel.on(ev.BATTLE_ACTION,this.listen4Action,this);panel.on(ev.GAME_COMPLETE,this.onBattleComplete,this);
         req('PopUpMgr').PopUpMgr.addPopUp(panel,req('LayerMgr').LayerMgr.popUpLayer);
         panel.getComponent('PanelMediatorBase').battleDisplay.setFightScene(this.battleResLoader.createFightScene());bs.start();
+        const controller=panel.getComponent(this.getPanelScript());
+        if(bs.outwit&&controller.isUltSkillAvailOutwit(bs.attacker.outwitSkill,bs.attacker))controller.performSkill(bs.attacker.battleID,bs.attacker.outwitSkill,false);
       }finally{req('UIMgr').uiMgr.hideNetworkUI();}
     };
     const eventKey=H.ROGUE_EVENT_OPTION,eventOption=model.onEventOption,eventRegistered=MC.dict.has(eventKey);
@@ -86,6 +127,16 @@ export function installRogueTraining() {
     const pveKey=H.ROGUE_PVE_BATTLE_RESULT,previous=model.onRoguePvEBattleEnd,registered=MC.dict.has(pveKey);
     MC.off(pveKey,previous,model);
     model.onRoguePvEBattleEnd=function(name,data) {
+      if(data.tutorialRetry){
+        this.nowTrunkData=data.currentMapData.td;this.passPoints=data.currentMapData.ps;
+        req('Alert').default.show('教学关战败，可再次挑战当前对手。');
+        return;
+      }
+      if(data.tutorialReward){
+        const result=previous.call(this,name,data);
+        req('StoryDialogMgr').default.addShowRewardUI1(data.tutorialReward,0,{});
+        return result;
+      }
       if(!data.optionalFailure)return previous.call(this,name,data);
       this.checkUpdateEquips(data);this.nowTrunkData=data.currentMapData.td;this.passPoints=data.currentMapData.ps;this.setExsData();this.nextState=this.canGoNext();
       req('Alert').default.show('挑战失败，可继续探索');
@@ -184,24 +235,40 @@ export function installRogueTraining() {
         widget.updateAlignment();
       }
     };
+    installRogueSceneObjects(req,model,config);
+    // Keep the village entry visible even when the old map omits its wood NPC.
+    const link=document.createElement('a');link.textContent='木桩';link.href='#';link.id='local-wood';link.onclick=e=>{e.preventDefault();if(req('BattleMgr').BattleMgr.inBattle)return;req('NPCManager').NPCManager.NpcToFuncType17();};document.getElementById('tools').prepend(link);
+    setInterval(()=>{const scene=req('GSceneMgr').GSceneMgr;link.hidden=Number(scene.curSceneID)!==1147||scene.mode===scene.modeMap.rogue;},500);
+  }
+
+export function installRogueSceneObjects(req,model,config) {
     const sceneProto=req('GSceneMap').GSceneMap.prototype,mapSetup=sceneProto.setMapData;
     const npcFactory=req('NpcFactory').NpcFactory,createNpc=npcFactory.createSceneObj;
     npcFactory.createSceneObj=function(data){const scene=req('GSceneMgr').GSceneMgr,id=Number(data.id);if([16073,16316].includes(id)&&scene.mode===scene.modeMap.rogue){const node=new cc.Node;node.groupIndex=req('LayerMask').LayerMask.map;const npc=node.addComponent('RogueNpc');npc.tag=id===16073?98:97;npc.setNpcID(id);return node;}return createNpc.apply(this,arguments);};
     sceneProto.setMapData=function(data) {
-      if(Number(this.id)===1147 || req('GSceneMgr').GSceneMgr.mode===10) {
+      const scene=req('GSceneMgr').GSceneMgr, village=Number(this.id)===1147;
+      if(village || scene.mode===scene.modeMap.rogue) {
         data=JSON.parse(JSON.stringify(data));
-        const village=Number(this.id)===1147;
-        const finalStone=!village&&model.floor===config.getItem(model.difficulty,'rogue_level').floor&&config.getItem(model.getTrunkId(),'Rogue_trunk').type===4001;
-        if(!village&&!finalStone)for(const layer of data.layers)if(layer.objects)layer.objects=layer.objects.filter(o=>!(o.type==='npc'&&Number(o.name)===16316));
+        let finalBoss=false;
+        if(!village) {
+          const level=config.getItem(model.difficulty,'rogue_level');
+          const preparing=Number(this.id)===level?.prepare;
+          finalBoss=!preparing && model.floor===level?.floor && model.getTrunkType()===model.trunkType.boss;
+          // Leave coordinates and collision to the original map's NPC objects.
+          for(const layer of data.layers)if(layer.objects)layer.objects=layer.objects.filter(o=>{
+            if(o.type!=='npc')return true;
+            if(Number(o.name)===16073)return !preparing;
+            return Number(o.name)!==16316 || finalBoss;
+          });
+        }
         const group=data.layers.find(l=>l.type==='objectgroup');
         if(group) {
           const objects=data.layers.flatMap(l=>l.objects||[]),spawn=objects.find(o=>o.type==='spawn')||{x:400,y:400};
           const add=(key,name,type,x,y)=>{if(!objects.some(o=>o.type===type&&Number(o.name)===name))group.objects.push({id:key,name:String(name),type,x,y,width:0,height:0,rotation:0,visible:true,ellipse:true});};
-          add(90004000,village?2038:16073,'npc',spawn.x+80,spawn.y);
-          if(!village){
+          if(village)add(90004000,2038,'npc',spawn.x+80,spawn.y);
+          else {
             if(model.nowTrunkData?.n>0)add(90004001,1,'rogueNPC',spawn.x-80,spawn.y);
-            if(finalStone)add(90004002,16316,'npc',spawn.x+160,spawn.y);
-            if(finalStone&&model.hId>0&&!objects.some(o=>o.type==='hidden'))add(90004007,1,'hidden',spawn.x,spawn.y+160);
+            if(finalBoss&&model.hId>0&&!objects.some(o=>o.type==='hidden'))add(90004007,1,'hidden',spawn.x,spawn.y+160);
             if(model.isHide&&model.hId>0&&!objects.some(o=>o.type==='hiddenback'))add(90004008,1,'hiddenback',spawn.x+160,spawn.y+160);
             for(let tag=2;tag<=4;tag++)add(90004002+tag,tag,'rogueNPC',spawn.x-80*(tag-1),spawn.y+80);
           }
@@ -211,7 +278,4 @@ export function installRogueTraining() {
     };
     const npcMgr=req('NPCManager').NPCManager,npcFunc=npcMgr.NpcToFuncType;
     npcMgr.NpcToFuncType=function(type){const scene=req('GSceneMgr').GSceneMgr;if(Number(type)===116&&scene.mode===scene.modeMap.rogue)return req('RogueUtil').RogueUtil.showSelect();return npcFunc.apply(this,arguments);};
-    // Keep the village entry visible even when the old map omits its wood NPC.
-    const link=document.createElement('a');link.textContent='木桩';link.href='#';link.id='local-wood';link.onclick=e=>{e.preventDefault();if(req('BattleMgr').BattleMgr.inBattle)return;req('NPCManager').NPCManager.NpcToFuncType17();};document.getElementById('tools').prepend(link);
-    setInterval(()=>{const scene=req('GSceneMgr').GSceneMgr;link.hidden=Number(scene.curSceneID)!==1147||scene.mode===scene.modeMap.rogue;},500);
   }

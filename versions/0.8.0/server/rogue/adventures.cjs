@@ -22,7 +22,7 @@ function rpc(method,p,run){
  const [kind,...ids]=String(t.rogue_drop||'0').split(',').map(Number);
  if(kind===1){const pool=ids.filter(id=>B.item[id]),id=pool.length?R.pick(pool):0;if(id)C.grant(run,1,id,1,response);}
  else if(kind===2){const pool=ids.filter(id=>B.rogue_item[id]&&!run.role.treasure[id]&&!(run.role.acquiredTreasures||[]).includes(id)),id=pool.length?R.pick(pool):0;if(id)C.grant(run,2,id,1,response);}
- else if(kind===3){const pool=ids.filter(id=>B.rogue_book[id]),id=pool.length?R.pick(pool):0;if(id){response.note.rogueCh.skch=R.learn(run,id);response.note.rogueCh.skrl=run.role.skillGrasp.skillGrasp;response.booksObj[id]=run.role.books[id];}}
+ else if(kind===3){const pool=ids.filter(id=>require('./skills.cjs').canLearn(run.role,B.rogue_book[id]));if(pool.length)C.grant(run,3,R.pick(pool),1,response);}
  else if(kind===4&&B.item[ids[0]])C.grant(run,1,ids[0],ids[1]||1,response);
  q.accepted=q.accepted.filter(id=>id!==t.TaskID);q.finished[t.TaskID]=Number(p.choose)||0;
  // Original completion scripts may reveal NPCs for the next task in a chain.

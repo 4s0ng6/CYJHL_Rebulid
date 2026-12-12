@@ -4,6 +4,16 @@ const season = Math.max(
   ...Object.values(B.rogue_level).map((r) => r.season || 1),
   ...Object.values(B.rogue_talent).map((r) => r.unlock?.[0] || 1),
 );
+const careersByName = new Map();
+for (const row of Object.values(B.rogue_career)) {
+  const latest = Math.max(...row.season.filter(value => value <= season));
+  if (latest > (careersByName.get(row.name)?.season ?? -Infinity))
+    careersByName.set(row.name, {id:row.id, season:latest});
+}
+function careerOptions(candidates) {
+  const names = candidates ? new Set(candidates.map(id => B.rogue_career[id].name)) : careersByName.keys();
+  return Array.from(names, name => careersByName.get(name)?.id).filter(id => id !== undefined);
+}
 function configure(role) {
   role.rogueTalent = {
     points: 0,
@@ -97,4 +107,4 @@ function rpc(method, p) {
   });
   return current();
 }
-module.exports = { configure, migrate, rpc, season, nodes, gains };
+module.exports = { configure, migrate, rpc, season, nodes, gains, careerOptions };

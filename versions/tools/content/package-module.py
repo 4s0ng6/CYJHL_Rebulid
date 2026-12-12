@@ -1,4 +1,4 @@
-"""Build a 2.7.1 module ZIP using Python's standard library."""
+"""Package module.json and content.json with a verified content digest."""
 import argparse
 import hashlib
 import io

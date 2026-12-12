@@ -98,6 +98,7 @@ function commit(roles){
   const next={...db,roles:{...db.roles,...roles}};storage.commit(roles,next);db=next;
 }
 function expireMakeup(role){
+  if (role.rogueHonor) require('./rogue/honor.cjs').expireRankTitles(role,Date.now());
   if(role.titivateExpiresAt&&role.titivateExpiresAt<=Date.now()){
     for(const slot of [1,2,3,4])delete role.titivateObj[slot];
     delete role.titivateExpiresAt;
@@ -227,8 +228,10 @@ function loadGame() {
       knackBag: role.knackBag || [],
     };
   const publicRole={...role};delete publicRole.soloBattle;delete publicRole.crossPvpPending;
+  delete publicRole.rogueHonor;
   return {
     ...publicRole,
+    ...require('./rogue/honor.cjs').loginProjection(role,now),
     eRet: 1,
     marryObj:{...(role.marryObj||{}),cycleObj:require('./progression.cjs').cycle(role),maxWuxin:require('./progression.cjs').maxWisdom(role)},
     washTimes:role.washTimes||0,

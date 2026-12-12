@@ -2,6 +2,7 @@ const store = require("../store.cjs"),
   R = require("./state.cjs"),
   battle = require("./battle.cjs"),
   { B } = R;
+const {careerOptions} = require('./progression.cjs');
 const names = new Set([
   ...require("./commerce.cjs").names,
   "getRogueData",
@@ -39,10 +40,28 @@ const names = new Set([
   "rgLookOther",
   "rogueFindFriendByID",
 ]);
+function eligibleCareers(run, candidates) {
+  const talents = run.role.talentMap?.data;
+  return careerOptions(candidates).filter(id => {
+    const unlock = B.rogue_career[id].unlock;
+    return unlock.length === 0 || (unlock[0] === 2 && talents?.[unlock[1]] > 0);
+  });
+}
+function restoreCareerOptions(run) {
+  if (run.initState !== 2 || !Array.isArray(run.initData) ||
+      !run.initData.every(id => Number.isInteger(id) && B.rogue_career[id]) ||
+      !run.role?.talentMap?.data || typeof run.role.talentMap.data !== 'object' || Array.isArray(run.role.talentMap.data)) return null;
+  let choices = eligibleCareers(run, run.initData);
+  if (run.initData.length && !choices.length)
+    choices = careerOptions().filter(id => B.rogue_career[id].unlock.length === 0);
+  if (choices.length === run.initData.length && choices.every((id,index) => id === run.initData[index])) return false;
+  run.initData = choices;
+  return true;
+}
 function rpc(method, p = {}) {
   const marked=data=>({localSpecialBattleID:p.localSpecialBattleID,localSpecialBattleRequestID:p.localSpecialBattleRequestID,...data});
   const records = require("./records.cjs");
-  const recordResponse = records.rpc(method);
+  const recordResponse = records.rpc(method,p);
   if (recordResponse) return recordResponse;
   const progression = require("./progression.cjs").rpc(method, p);
   if (progression) return progression;
@@ -53,6 +72,7 @@ function rpc(method, p = {}) {
   if (method === "getRogueData")
     return {
       eRet: 1,
+      ...require('./honor.cjs').restoreTutorial(store,r),
       levelId: run?.levelId || 1,
       floor: run?.mapData.f || 0,
       pointId: run?.mapData.td.pId || 0,
@@ -63,7 +83,7 @@ function rpc(method, p = {}) {
       isTalentUpLv: false,
       rgSeason: require("./progression.cjs").season,
       rgTXId: 0,
-      endTime: Math.floor(Date.now() / 1000) + 31536000,
+      endTime: require('./honor.cjs').calendar(Date.now()).quarterEnd,
     };
   if (method === "startRogueExplore") {
     const level = Number(p.levelId);
@@ -90,7 +110,11 @@ function rpc(method, p = {}) {
     !battle.battles.get(id).bs.over
   )
     return { eRet: 0, message: "请先结束当前战斗" };
-  if (method === "lastTimeRogueExplore") {const changed=R.prepare(run,r),updated=R.migrateStartingBooks(run,r);if(changed||updated)store.update(r=>r.rogueRun=run);return R.payload(run);}
+  if (method === "lastTimeRogueExplore") {
+    const changed = R.prepare(run,r), books = R.migrateStartingBooks(run,r), careers = restoreCareerOptions(run);
+    if (changed || books || careers) store.update(r => r.rogueRun = run);
+    return R.payload(run);
+  }
   if (method === "ChallengeRoguePVP") return marked(battle.beginPvp(id, run,p));
   if (method === "rgLookOther") {
     if (R.trunk(run)?.type !== 6001) return {eRet:0};
@@ -110,12 +134,13 @@ function rpc(method, p = {}) {
   if (method === "temporarilyRogue") {battle.battles.delete(id);return { eRet: 1 };}
   if (method === "endRogueExplore") {
     const endData = run.placeId ? R.endData(run) : {};
+    let awards;
     store.update((r) => {
-      if (run.placeId) records.save(r, run, endData);
+      if (run.placeId) awards = records.save(r, run, endData);
       delete r.rogueRun;
     });
     battle.battles.delete(id);
-    return { eRet: 1, endData,delTaskIds:[...(run.quests?.accepted||[]),...Object.keys(run.quests?.finished||{}).map(Number)] };
+    return { eRet: 1, endData,...awards,delTaskIds:[...(run.quests?.accepted||[]),...Object.keys(run.quests?.finished||{}).map(Number)] };
   }
   if (method === "enterRoguePVEBattle") {
     const quest=require('./adventures.cjs').battleTask(run,Number(p.npcID));
@@ -132,12 +157,13 @@ function rpc(method, p = {}) {
     if(!battle.matches(f,p))return battle.rejected(p);
     if (!f || f.npcID !== Number(p.npcID) || !f.bs.over || f.settled)
       return marked({ eRet: 0 });
-    f.settled = true;
+    const liveFight = f;
     const win =
       !f.bs.esced && String(f.bs.finTarget) === String(f.bs.entityA.battleID);
     const turn=f.bs.turn+1, response = { eRet: 1,localSpecialBattleID:f.localSpecialBattleID, npcID: f.npcID, win };
     store.update((r) => {
-      // The live battle owns its run until completion; persist that snapshot.
+      // Settle a draft so a failed reward or WAL write leaves this fight retryable.
+      const f = {...liveFight,run:structuredClone(liveFight.run)};
       r.rogueRun = f.run;
       r.rogueRun.fightCount++;
       Object.assign(response, R.current(f.run));
@@ -149,7 +175,7 @@ function rpc(method, p = {}) {
         Object.assign(response, require("./events.cjs").afterWin(f.run));
         response.rewardArray = {
           ...response.rewardArray,
-          ...R.complete(f.run,{turn},response),
+          ...R.complete(f.run,{turn,enemyRole:f.pvp?f.enemyRole:null},response),
         };
       }
       response.note = {
@@ -166,6 +192,12 @@ function rpc(method, p = {}) {
           ) &&
         f.run.mapData.f === B.rogue_level[f.run.levelId].floor;
       const node = R.trunk(f.run);
+      if (!win && f.run.levelId === 1 && [1001,4001].includes(node?.type)) {
+        f.run.role.baseValueAy.splice(27,3,...f.startVitals);
+        response.tutorialRetry = true;
+        response.note.rogueCh = R.delta(f.run);
+        return;
+      }
       const optionalFailure = !win && (node?.fail > 0 && node.fail < 100 || node?.type === 7001);
       if (optionalFailure) {
         const b = f.run.role.baseValueAy, before = f.startVitals || b.slice(27,30);
@@ -179,10 +211,11 @@ function rpc(method, p = {}) {
       }
       if ((!win && !optionalFailure) || last) {
         response.endData = R.endData(f.run, win, f.npcID, turn);
-        records.save(r, f.run, response.endData);
+        Object.assign(response,records.save(r, f.run, response.endData));
         delete r.rogueRun;
       }
     });
+    liveFight.settled = true;
     return response;
   }
   if(method==='rgChangeSkillKnack'&&!require('../skill-knack-rules.cjs').validateSlots(run.role,Number(p.skillId),p.knackIds,{partial:true}))
@@ -199,7 +232,13 @@ function rpc(method, p = {}) {
         s.mapData.td.fs=1;s.mapData.td.eI=0;s.robbery=true;
         break;
       case "rogueInitDataOption": {
-        if(R.migrateStartingBooks(s,r)){response={eRet:4,message:'初始第四门已按天赋修正，请重新进入无量选择；未消耗刷新次数'};break;}
+        const previousVersion = s.startingBooksVersion;
+        const migrated = R.migrateStartingBooks(s,r);
+        if (migrated === null) { response = {eRet:5}; break; }
+        if (migrated && previousVersion !== s.startingBooksVersion) {
+          response = {eRet:4, message:'初始第四门已按天赋修正，请重新进入无量选择；未消耗刷新次数'};
+          break;
+        }
         if (Number(p.type) !== s.initState) {
           response = { eRet: 4 };
           break;
@@ -224,13 +263,7 @@ function rpc(method, p = {}) {
             role.WeapToSkill[type] = main;
           }
           s.initState = 2;
-          s.initData = Object.values(B.rogue_career)
-            .filter((c) =>
-              c.season.some(
-                (season) => season <= require("./progression.cjs").season,
-              ),
-            )
-            .map((c) => c.id);
+          s.initData = eligibleCareers(s);
           response = {
             ...response,
             equipObj: role.PlayerEquip,
@@ -241,7 +274,7 @@ function rpc(method, p = {}) {
           };
         } else {
           const career = Number(p.optionId);
-          if (!s.initData.includes(career)) {
+          if (restoreCareerOptions(s) === null || !s.initData.includes(career)) {
             response = { eRet: 6 };
             break;
           }
@@ -299,12 +332,17 @@ function rpc(method, p = {}) {
           response = { eRet: 0 };
           break;
         }
+        if (!R.validStartingOptions(s)) {
+          response = {eRet:5, message:"无法识别当前初始武学选项"};
+          break;
+        }
         if (!(s.startBookNum > 0)) {
           response = { eRet: 0, message: "初始武学刷新次数已用尽" };
           break;
         }
         s.startBookNum--;
         s.initData = R.options(r, role.talentMap.secretNum);
+        s.startingBooksVersion = 2;
         response.initData = s.initData;
         response.startBookNum = s.startBookNum;
         break;
@@ -398,7 +436,9 @@ function rpc(method, p = {}) {
             rogueCh: { trch: { [treasure]: role.treasure[treasure] } },
           };
         } else {
-          if(role.books[choice]>0){response={eRet:0,message:'该武学已获得，请刷新战利品'};break;}
+          if(!require('./skills.cjs').canLearn(role,B.rogue_book[choice])){
+            response={eRet:0,message:'该武学已取得所需秘籍，请刷新战利品'};break;
+          }
           const skch = R.learn(s, Number(choice));
           response.booksObj = { [choice]: role.books[choice] };
           response.note = {
@@ -559,7 +599,7 @@ function rpc(method, p = {}) {
           (cf.type === 5 ? r.curGold : b[35]) < entry[0] * n ||
           (cf.type !== 5 && ![1, 2, 3].includes(cf.item[0]))
           || (cf.item[0]===2 && (n!==1 || role.treasure[cf.item[1]]>0 || (role.acquiredTreasures||[]).includes(cf.item[1])))
-          || (cf.item[0]===3 && (n!==1 || role.books[cf.item[1]]>0))
+          || (cf.item[0]===3 && (n!==1 || !require('./skills.cjs').canLearn(role,B.rogue_book[cf.item[1]])))
         ) {
           response = { eRet: 0 };
           break;

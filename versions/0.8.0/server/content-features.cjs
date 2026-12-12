@@ -65,11 +65,14 @@ module.exports = {schemaVersion:1, features:{
     ],methods:['getSkillGrasp','skillGrasp','changeSkillKnack','rgChangeSkillKnack','wuLinAssemblyApplyReq','uploadPlayerArenaData','getKnackLottery','knackLottery','getKnackLotteryHistory','resolveKnack','batchResolveKnack'],validate(configs){
       require('../client/rules/five-school-data.js').createOverlay(configs['battle-config.json'].tables,configs['skills-extra.json'].text);
     }},
-  rogueRank:{tests:['test/rogue-rank-realms.cjs'],tables:[
-    raw('rogue_level','level_score'),raw('rogue_book','score'),raw('rogue_item','score suit'),raw('rogue_suit','id score'),
-    raw('rogue_rank'),raw('rogue_reputation'),raw('item'),raw('skill'),raw('Friend'),raw('Friend_attribute'),raw('friend_affection'),raw('buff'),raw('acupoint'),
+  rogueRank:{tests:['test/rogue-rank-realms.cjs','test/rogue-honor.cjs'],
+    modules:['server/rogue/records.cjs','server/rogue/honor.cjs','server/rogue/index.cjs','server/accounts.cjs','server/store.cjs','server/gameplay-inventory.cjs','client/app/features/rogue-training.js'],tables:[
+    raw('rogue_level','level_score reward floor'),raw('rogue_book','score'),raw('rogue_item','score suit'),raw('rogue_suit','id score'),
+    raw('rogue_rank','id season rank drop pic des'),raw('rogue_reputation','id lv season reputation reward shift reward2 task_reward'),
+    raw('item','Type Effect Data1'),raw('player_title','id timeline',[2269,2270,2271]),
+    raw('skill'),raw('Friend'),raw('Friend_attribute'),raw('friend_affection'),raw('buff'),raw('acupoint'),
     view('tables.json','item'),view('tables.json','skill'),view('constants.json',null),view('skills-extra.json','text'),
-  ],methods:['rgHonorRankData','rgGetHonorData','rgGetHonorRed']},
+  ],methods:['getRogueData','rgHonorRankData','rgGetHonorData','rgGetHonorRed','rgHonorWeekReward','rgHonorLvReward','rgHonorRankReward','roguePveBattleResult']},
   realmAccounts:{tests:['test/server-selection.cjs','test/content-network.cjs','test/admin-ui.cjs','test/realm-http.cjs','test/release-201-services.cjs','test/realm-status.cjs','test/release-210-ui.cjs'],
     modules:['server/accounts.cjs','server/realms.cjs','server/realm-transfer.cjs','server/store.cjs','server/main.cjs','client/app/core/server-selection.js','admin/manage.html','admin/dashboard.js','admin/ui.js'],
     tables:[view('skills-extra.json','text','',[1029,1030,1031,1032,1033])],methods:['GetServerList']},
@@ -206,17 +209,38 @@ module.exports = {schemaVersion:1, features:{
     raw('skill','ID Type1 SpecialCast'),raw('skill_condition','usecondition'),raw('buff','Effect DataN DataM',[4265]),
     raw('npc'),raw('fightarray'),raw('lh_level'),raw('rogue_career'),raw('elite_npc'),raw('map'),view('systems.json','copyconstant','type item'),
   ],methods:['enterMulitiNpcBattle','beginMultiPVEBattle','mulitiNpcBattleResult','ChallengePVP','NewPVPBattleResult']},
-  rogueLoot:{tests:['test/realm-nodes.cjs','test/rogue-loot.cjs','test/rogue-loot-client.cjs'],tables:[
+  rogueLoot:{tests:['test/realm-nodes.cjs','test/rogue-loot.cjs','test/rogue-loot-client.cjs','test/rogue-pvp-outwit.cjs'],
+    modules:['client/app/features/role.js','server/rogue/loot.cjs','server/rogue/index.cjs','server/rogue/state.cjs',
+      'client/app/features/rogue-training.js','server/rogue/pvp.cjs','server/rogue/skills.cjs','server/rogue/store.cjs','server/grasp-policy.cjs','server/skill-knack-rules.cjs'],tables:[
     raw('Rogue_trunk','id type valuables trigger'),raw('rogue_item','id name rare floor unlock invisible available'),
-    raw('rogue_book','id rare weight lvunlock skill'),raw('skill','ID'),raw('rogue_level','id season'),
-    raw('rogue_talent','unlock'),view('skills-extra.json','text'),values('constants.json',[513,547]),
-  ],methods:['rogueRefreshValuables','rogueOutfitting','rogueInitDataOption','rogueEventOption','roguePveBattleResult']},
-  rogueStartingBooks:{tests:['test/release-201-services.cjs','test/rogue-loot.cjs'],modules:['server/rogue/starting-books.cjs','server/rogue/state.cjs','server/rogue/progression.cjs'],tables:[
+    raw('rogue_book','id rare weight lvunlock skill skill_open'),raw('skill','ID Type1 BigSkill'),raw('skill_quality'),raw('rogue_level','id season'),
+    raw('skill_Trick','ID Trick_use_skill Trick_des_group Trick_quality Trick_use_quality'),raw('rogue_item','id buff',[22,28]),
+    raw('skill','ID Type1 steal',[1982,1991]),raw('rogue_floorbuff','playerbuff enemybuff'),
+    raw('rogue_talent','unlock'),raw('rogue_talent','talent buff',[51]),view('skills-extra.json','text'),values('constants.json',[513,547]),
+  ],methods:['rogueRefreshValuables','rogueOutfitting','rogueInitDataOption','rgSycnWaitData','rogueEventOption','roguePveBattleResult','ChallengeRoguePVP','NewRoguePVPBattleResult','rogueBuyStore','getRogueFinishTaskAward','lastTimeRogueExplore']},
+  rogueSceneCrystals:{tests:['test/rogue-crystals.cjs'],modules:['client/app/features/rogue-training.js'],tables:[
+    raw('rogue_level','id prepare floor'),raw('Rogue_trunk','id type maps levelunlock'),raw('map','ID Name'),
+    raw('rogue_hidden','hidden',[1]),raw('rogue_point','group trunk'),
+    raw('npc','NpcID NpcName Type',[16073,16316]),view('skills-extra.json','text','',[1206073,1206316]),
+  ],methods:[]},
+  rogueStartingBooks:{tests:['test/release-201-services.cjs','test/rogue-loot.cjs','test/rogue-careers.cjs','test/rogue-starting-inner.cjs'],modules:['server/rogue/index.cjs','server/rogue/starting-books.cjs','server/rogue/state.cjs','server/rogue/progression.cjs','server/rogue/skills.cjs'],tables:[
+    raw('rogue_career','id name season ability item skin buff unlock'),raw('rogue_level','season level_buff'),raw('rogue_talent','unlock talent'),
     raw('rogue_book','id type skill rare weight begin'),raw('skill','ID Coefficient uniqueskill Type Type1'),
     view('skills-extra.json','ill','skillid rare Sect'),raw('rogue_talent','talent buff description',[5,11,23]),
-    view('skills-extra.json','text','',[6002263,6003134,6003135]),raw('item','ID EquipType WeaponType'),
-  ],methods:['rogueInitDataOption'],validate(configs){
-    const talents=configs['battle-config.json'].tables.rogue_talent;
+    raw('rogue_book','id name begin type skill',[105]),raw('skill','ID Type',[1112]),
+    view('skills-extra.json','text','',[6002263,6003134,6003135,6003664]),raw('item','ID Type EquipType WeaponType'),
+  ],methods:['startRogueExplore','lastTimeRogueExplore','rogueInitDataOption','rogueStartTurnRefresh','rgTalentResetting'],validate(configs){
+    const {tables,properties}=configs['battle-config.json'];
+    const {rogue_talent:talents,rogue_book,skill}=tables;
+    for(const row of Object.values(tables.rogue_career)){
+      const gate=row.unlock;
+      if(!Array.isArray(gate) || (gate.length && (gate.length!==2 || gate[0]!==2 || !properties.rogueTalentMap2[gate[1]])))
+        throw Error('无量身份天赋条件需要重新核实: '+row.id);
+    }
+    const openingInner=rogue_book[105];
+    if (openingInner.type!==3 || openingInner.begin!==1 || openingInner.skill.length!==1 ||
+        openingInner.skill[0]!==1112 || skill[1112].Type!==3 || configs['skills-extra.json'].text[openingInner.name]!=='【秘籍】吐纳法')
+      throw Error('无量开局吐纳法的秘籍与内功映射需要重新核实');
     for(const [id,talent] of [[5,5001],[11,11001],[23,23001]])
       if(JSON.stringify(talents[id].talent)!==JSON.stringify([talent])||talents[id].buff!=='10')
         throw Error('通读道藏天赋与第四门武学映射需要重新核实: '+id);

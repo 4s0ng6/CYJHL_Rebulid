@@ -16,7 +16,7 @@ CUSTOM_RULES = {
 CUSTOM_FEATURES = ('finalGrasp', 'graspAdditions', 'fourSchoolGrasp', 'nativeSchoolGrasp',
                    'fiveSchoolGrasp', 'shengyuanArtifacts')
 ONLINE_BASE_RULES = {
-    'endless-cycle', 'player-resource-limits', 'shengyuan-artifacts',
+    'cycle-data', 'endless-cycle', 'player-resource-limits', 'rogue-silver', 'shengyuan-artifacts',
     'inner-fusion-combat', 'inner-fusion-copy', 'inner-fusion-effects',
     'inner-fusion-enhancements', 'inner-fusion-matches',
 }
@@ -78,6 +78,11 @@ def select_combat(edit, online):
     replay_import = "import '../rules/base-replay.js';\n"
     for name in sorted(CUSTOM_RULES | ({'shadow-blades', 'overlord-blade', 'fire-blade'} if online else set())):
         statement = f"import '../rules/{name}.js';\n"
+        if online and name == 'cycle-data':
+            # Tower and world NPCs need the level helpers. The base client
+            # and role store do not install the custom hunger rule.
+            edit.change(entry, statement, '')
+            continue
         if online and name == 'shengyuan-artifacts':
             # Fusion uses transferMana from this module. The base edition skips its overlay installer.
             edit.change(entry, statement, statement + replay_import)
@@ -156,7 +161,10 @@ def select_acquisition(edit, online):
     edit.change(grasp, "{rare:next,slot};\n      }\n", "{rare:next,slot};\n")
     edit.change(grasp, "return response(id,school(id)&&method==='skillGrasp'?{localGraspID:p.localGraspID}:{});",
                 'return response(id);')
-    edit.section('server/rogue/state.cjs', "    const rules=require('../skill-knack-rules.cjs');", '    const old=r.skillGrasp.')
+    books = 'server/rogue/skills.cjs'
+    edit.change(books, ",rules=require('../skill-knack-rules.cjs')", '')
+    edit.change(books, "    if(rules.school(id))grasp=rules.grantInitial(role,id,0,3);\n    else{\n", '')
+    edit.change(books, "      grasp={rare:3,slot};\n    }", "      grasp={rare:3,slot};")
     edit.files['server/seven-school-migration.cjs'] = None
 
     # New accounts use store.initialRole(), without the level-600 test grants.
@@ -243,7 +251,10 @@ def select_contract(edit, independent, online):
         if not match:
             raise ValueError(f'玩法登记结构变化：{feature}')
         edit.section(registry, start, match.group())
-    edit.change(registry, "'client/rules/cycle-data.js',", '')
+    # Progression no longer migrates hunger. Online towerGuards still uses
+    # this module for NPC levels and expanded primary attributes.
+    edit.change(registry, "modules:['client/rules/cycle-data.js','server/progression.cjs'",
+                "modules:['server/progression.cjs'")
     edit.change(registry, "'test/inn-permanent.cjs',", '')
     edit.change(registry, "'test/achievement-claim-all.cjs',", '')
     edit.change(registry, ",'client/app/features/achievements.js'", '')

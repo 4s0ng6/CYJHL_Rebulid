@@ -1,0 +1,122 @@
+// Local exploration records use the original score tables and UI protocol.
+const store = require("../store.cjs");
+const honor = require("./honor.cjs");
+const B = require("../config/battle-config.json").tables;
+const {pointsPerCoin} = require("../../client/rules/rogue-silver.js");
+const season = () => require("./progression.cjs").season;
+const week = () =>
+  Math.floor((Date.now() + 8 * 3600000 - 4 * 86400000) / 604800000);
+function quota(role) {
+  const used = role.rogueWeek?.week === week() ? role.rogueWeek.used : 0;
+  return Math.max(0, 600 - used);
+}
+function consume(role) {
+  if (!quota(role)) return false;
+  if (role.rogueWeek?.week !== week())
+    role.rogueWeek = { week: week(), used: 0 };
+  role.rogueWeek.used++;
+  return true;
+}
+function scoreParts(run) {
+  const [routeRate, collectionRate] = B.rogue_level[run.levelId].level_score
+    .split("|")
+    .map(Number);
+  const books = Object.entries(run.role.books).reduce(
+    (n, [id, count]) => n + (B.rogue_book[id]?.score || 0) * count,
+    0,
+  );
+  const treasures = Object.entries(run.role.treasure).reduce(
+    (n, [id, count]) => n + (B.rogue_item[id]?.score || 0) * count,
+    0,
+  );
+  const suits = Object.values(B.rogue_suit).reduce((n, suit) => {
+    const members = Object.values(B.rogue_item).filter(
+      (t) => t.suit === suit.id,
+    );
+    const full = members.length>0 && members.every(t=>run.role.treasure[t.id]>0);
+    return n + (full?suit.score:0);
+  }, 0);
+  const route=run.mapData.s+(run.isHide?run.parentMapData.s:run.hiddenMapData?.s||0);
+  const {useCoins = 0} = run;
+  if (!Number.isSafeInteger(useCoins) || useCoins < 0) throw Error('无量银两消费记录无效');
+  // All configured rates have at most two decimal places. Keep hundredths
+  // until the final floor, including partial points across multiple purchases.
+  const silver = useCoins * Math.round(pointsPerCoin * 100);
+  const total = route * Math.round(routeRate * 100) +
+    (books + treasures + suits) * Math.round(collectionRate * 100) + silver;
+  return {route,books,treasures,suits,routeRate,collectionRate,silverScore:silver / 100,
+    total:Math.max(0,Math.floor(total / 100))};
+}
+const score=run=>scoreParts(run).total;
+// User-confirmed teaching-level score, converted to the unscaled route units.
+function bossBaseScore(turn){
+  const teachingRate=Number(B.rogue_level[1].level_score.split('|')[0]);
+  return Math.max(0,3500-40*Math.max(0,turn-10))/teachingRate;
+}
+function save(role, run, endData) {
+  const records = (role.rogueRecords ||= {
+    season: season(),
+    best: {},
+    history: [],
+  });
+  if (records.season !== season()) {
+    records.season = season();
+    records.best = {};
+  }
+  const record = { ...endData, endedAt: Date.now(), startedAt: run.started };
+  if(record.win && record.levelId>1)require('../spring-sword.cjs').record(role,'win',record.endedAt);
+  const awards = honor.record(role,record);
+  records.history.push(record);
+  records.history = records.history.slice(-600);
+  if (
+    record.win &&
+    (!records.best[record.levelId] ||
+      record.score > records.best[record.levelId].score)
+  )
+    records.best[record.levelId] = record;
+  records.last = record;
+  return awards;
+}
+function reputation(role,now=Date.now()) {
+  return honor.ledger(role,now).quarters[honor.calendar(now).quarter]?.score || 0;
+}
+function row(role, shared = false, now=Date.now()) {
+  return {...require('../rank-appearance.cjs')(role,shared), reputation:reputation(role,now)};
+}
+const queries = new Set(['rgHonorRankData','rgGetHonorData','rgGetHonorRed']);
+const claims = new Set(['rgHonorWeekReward','rgHonorLvReward','rgHonorRankReward']);
+function rpc(method,p={}) {
+  if (!queries.has(method) && !claims.has(method)) return null;
+  const now = Date.now(), c = honor.calendar(now);
+  // Settlement and eligibility are synchronous. No client-provided date or rank is trusted.
+  const ranked = method==='rgHonorRankData' || method==='rgGetHonorRed' || method==='rgHonorRankReward';
+  const complete = !ranked || honor.freeze(store,now);
+  if (claims.has(method)) {
+    let result;
+    try { store.update(role=>{result=honor.claim(method,p,role,now);}); }
+    catch (err) {
+      if (!['无量奖励本期不可领取','无量奖励库存已满或无效'].includes(err.message)) throw err;
+      return {eRet:0,message:err.message};
+    }
+    return result;
+  }
+  const role = store.get(), h = honor.open(role,now), view = honor.tierView(h);
+  const rewardArr = honor.pendingAwards(h);
+  if (method === 'rgGetHonorRed') return {eRet:1,isRed:Object.values(view.reward).includes(2) ||
+    view.weekReward[view.rank]===2,isRankRed:rewardArr.length>0,isTalentUpLv:false};
+  if (method === 'rgGetHonorData') return {eRet:1,curSeasonId:season(),endTime:c.monthEnd,
+    localMonth:c.month,localWeek:c.week,reputation:h.month.score,...view};
+  const rankData = (complete ? store.withGlobal(()=>require('../online-social.cjs').players()) : [])
+    .filter(r=>reputation(r,now)>0).map(r=>row(r,true,now))
+    .sort((a,b)=>b.reputation-a.reputation || a.roleId-b.roleId);
+  let previous=-1,rank=0;
+  for (const [index,entry] of rankData.entries()) {
+    if (entry.reputation!==previous) rank=index+1;
+    previous=entry.reputation;
+    entry.rank=rank;
+  }
+  return {eRet:1,season:season(),endTime:c.quarterEnd,rankData:rankData.slice(0,100),
+    myRank:rankData.find(r=>String(r.roleId)===String(role.roleID))?.rank || 0,
+    myReputation:reputation(role,now),rewardCfg:B.rogue_rank,rewardArr,localRankIncomplete:!complete};
+}
+module.exports = { quota, consume, score, scoreParts, bossBaseScore, save, reputation, row, rpc };

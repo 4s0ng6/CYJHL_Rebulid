@@ -1,4 +1,5 @@
 const http = require("http");
+const offlineRelease = require("./offline-release.json");
 const security = require("./security.cjs");
 const clientRelease=require('./client-release.cjs');
 require('./content.cjs'); // Validate original/config/rule inputs before any store or update target.
@@ -23,7 +24,7 @@ const realms = Object.values(
   name: require("./config/skills-extra.json").text[d.name],
 }));
 const port = Number(process.env.PORT || 8783);
-// Cloud releases never reset roles or provision test accounts automatically.
+// The embedded server provisions a local account on first launch.
 if (!security.production) store.ensureAccount("test");
 accounts.init();
 const logFile = path.join(store.dir, "requests.jsonl");
@@ -154,7 +155,7 @@ const handler = async (req, res) => {
         if (p === '/content-profile.json') return json(res, require('./content.cjs').profile);
         if (p === "/api/health")
           return json(res, {
-            ok: true, version:"0.8.0", build:64, sourceVersion:"2.3.1", offline:true,
+            ok: true, version:offlineRelease.version, build:offlineRelease.build, sourceVersion:offlineRelease.sourceVersion, offline:true,
             ...(security.production ? {} : {
             mode: "original-client-local-server",
             pid: process.pid,
@@ -682,7 +683,7 @@ const handler = async (req, res) => {
         }
         if (p === "/" || p === "/client/") {
           res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-          return res.end(security.production ? '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>联机江湖 2.3.1</title><body style="background:#f7efd9;color:#483422;font:18px sans-serif;padding:32px"><h1>联机江湖 2.3.1</h1><p>游戏资源内置于联机 APK，请安装客户端进入游戏。</p><p><a href="/accounts">账号管理</a> · <a href="/manage">角色管理</a></p></body></html>' : fs.readFileSync(path.join(root, "client/index.html")));
+          return res.end(security.production ? `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>离线江湖 ${offlineRelease.version}</title><body style="background:#f7efd9;color:#483422;font:18px sans-serif;padding:32px"><h1>离线江湖 ${offlineRelease.version}</h1><p>游戏资源内置于单机 APK，请安装客户端进入游戏。</p><p><a href="/accounts">账号管理</a> · <a href="/manage">角色管理</a></p></body></html>` : fs.readFileSync(path.join(root, "client/index.html")));
         }
         if (p === "/admin") {
           if (!admin) {

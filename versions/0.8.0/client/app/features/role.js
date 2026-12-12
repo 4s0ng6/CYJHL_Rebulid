@@ -1,3 +1,14 @@
+export function installRogueRoleInitialization(model, messages, changeEvent) {
+  const init = model.init;
+  model.init = function (...args) {
+    // Native Bootstrap3 can run after the companion has registered the model.
+    // Reuse its existing subscription until the message bus removes it.
+    if (!messages.dict.get(changeEvent)?.some(([, owner]) => owner === this))
+      return init.apply(this, args);
+  };
+  model.init();
+}
+
 export function installRole({req,S,rpc}){
 const messages=req('MessageCenter').MessageCenter;
 
@@ -18,9 +29,8 @@ const messages=req('MessageCenter').MessageCenter;
       S,
     );
     // The offline login bypasses the remote model registration step.
-    // Register the original roguelike inventory and skill delta handlers once.
-    if (!messages.dict.has(req("HttpConst").HttpConst.ROGUE_CHNG))
-      req("RogueRoleModel").RogueRoleModel.init();
+    installRogueRoleInitialization(req("RogueRoleModel").RogueRoleModel,
+      messages, req("HttpConst").HttpConst.ROGUE_CHNG);
     messages.on(
       req("HttpConst").HttpConst.ROGUE_INIT_OPTION,
       (_, data) => {

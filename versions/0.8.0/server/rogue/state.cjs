@@ -31,22 +31,42 @@ const attributes = {
   21: 26,
   4001: 35,
 };
+const startingInnerBook = 105; // 吐纳法, equipped by the native opening card.
+const startingWeaponTypes = {1:7, 2:5, 3:6, 4:8, 5:9, 6:4};
 function options(original, secretNum = 0, random = () => crypto.randomInt(1e9)/1e9) {
-  const books=Object.values(B.rogue_book),initial=books.filter(b=>b.begin===1&&b.type>=4),inners=books.filter(b=>b.begin===1&&b.type===3);
+  const books=Object.values(B.rogue_book),initial=books.filter(b=>b.begin===1&&b.type>=4);
   function draw(pool,weight){const total=pool.reduce((sum,b)=>sum+weight(b),0);let n=random()*total;return pool.find(b=>(n-=weight(b))<0)||pool[pool.length-1];}
-  const weaponFor=type=>Object.values(B.item).find(i=>i.Type===21&&i.EquipType===1&&({1:7,2:5,3:6,4:8,5:9,6:4})[i.WeaponType]===type).ID;
-  const pack=book=>[weaponFor(book.type),book.id,draw(inners,()=>1).id],choices=[],pool=initial.slice();
+  const weaponFor=type=>Object.values(B.item).find(i=>i.Type===21&&i.EquipType===1&&startingWeaponTypes[i.WeaponType]===type).ID;
+  const pack=book=>[weaponFor(book.type),book.id,startingInnerBook],choices=[],pool=initial.slice();
   for(let i=0;i<3;i++){const book=draw(pool,b=>Number(b.weight.split('|')[0].split(',')[1])||1);choices.push(pack(book));pool.splice(pool.indexOf(book),1);}
   if(original&&secretNum>0){const entity=require('../battle-runtime.cjs').player(original),known=require('./starting-books.cjs').candidates(original,secretNum,entity);
     if(known.length)choices.push(pack(draw(known,row=>row.weight).book));
   }
   return choices;
 }
-function migrateStartingBooks(run,original){
-  if(run.initState!==1||run.startingBooksVersion===2)return false;
-  const next=options(original,run.role.talentMap.secretNum);
-  run.initData=[...run.initData.slice(0,3),...next.slice(3)];
-  run.startingBooksVersion=2;return true;
+function validStartingOption(row) {
+  if (!Array.isArray(row) || row.length !== 3 || !row.every(Number.isInteger)) return false;
+  const [weaponID, outerID, innerID] = row;
+  const weapon = B.item[weaponID], outer = B.rogue_book[outerID], inner = B.rogue_book[innerID];
+  return weapon?.Type === 21 && weapon.EquipType === 1 && outer?.type >= 4 &&
+    startingWeaponTypes[weapon.WeaponType] === outer.type && inner?.type === 3 && inner.begin === 1;
+}
+function validStartingOptions(run) {
+  return (run.startingBooksVersion === undefined || [1,2].includes(run.startingBooksVersion)) &&
+    Array.isArray(run.initData) && run.initData.length > 0 && run.initData.every(validStartingOption);
+}
+function migrateStartingBooks(run, original) {
+  if (run.initState !== 1) return false;
+  if (!validStartingOptions(run)) return null;
+  const choices = run.initData;
+  const changed = choices.some(row => row[2] !== startingInnerBook);
+  if (changed) for (const row of choices) row[2] = startingInnerBook;
+  if (run.startingBooksVersion === 2) return changed;
+  // The older fourth-book migration can change the external art at the chosen index.
+  const next = options(original, run.role.talentMap.secretNum);
+  run.initData = [...choices.slice(0,3), ...next.slice(3)];
+  run.startingBooksVersion = 2;
+  return true;
 }
 function role(original) {
   const b = Array(52).fill(0);
@@ -153,11 +173,18 @@ function create(original, levelId, select = pick) {
   return run;
 }
 function prepare(run,original){let changed=restoreSkills(run);if(original){const serverID=require('../realms.cjs').roleServer(original);if(run.role.serverID!==serverID){run.role.serverID=serverID;changed=true;}}for(const [id,n]of Object.entries(run.role.itemObj)){if(n>0&&B.item[id]?.EquipType>0){const row=run.role.PlayerEquip[id]||[1,0,0];row[1]+=n;run.role.PlayerEquip[id]=row;delete run.role.itemObj[id];changed=true;}}run.mapData.mded||={};for(const floor of Object.values(run.mapData.md))for(const node of floor){const [point,trunk]=Object.entries(node)[0];if(B.Rogue_trunk[trunk]&&!Object.hasOwn(run.mapData.mded,point)){require('./effects.cjs').elites(run,Number(point),B.Rogue_trunk[trunk]);changed=true;}}
- const reserved=[],source=require('./loot.cjs').policy(run);
- for(const page of run.mapData.td.zd){const names=new Set();for(let i=0;i<page.length;i++){
+ const reserved=[],names=treasureNames(run.role),source=require('./loot.cjs').policy(run),pages=run.mapData.td.zd;
+ const {canLearn}=require('./skills.cjs');
+ for(const [pageIndex,page] of pages.entries()){for(let i=0;i<page.length;i++){
    let value=page[i],treasure=String(value).startsWith('b_'),id=treasure?Number(String(value).slice(2)):Number(value),name=B.rogue_item[id]?.name;
-   const owned=treasure?(run.role.treasure[id]>0||(run.role.acquiredTreasures||[]).includes(id)):(run.role.books[id]>0);
-   if(source&&(owned||reserved.includes(value)||(treasure&&names.has(name)))){value=require('./loot.cjs').draw(run,source,reserved,1)[0]??null;changed=true;if(value===null){page.splice(i--,1);continue;}page[i]=value;}
+   const exhausted=!treasure&&B.rogue_book[id]&&!canLearn(run.role,B.rogue_book[id]);
+   if(source&&(exhausted||reserved.some(held=>String(held)===String(value))||(treasure&&names.has(name)))){
+     const remaining=page.slice(i+1).concat(...pages.slice(pageIndex+1));
+     value=require('./loot.cjs').draw(run,source,[...reserved,...remaining],1)[0]??null;
+     changed=true;
+     if(value===null){page.splice(i--,1);continue;}
+     page[i]=value;
+   }
    reserved.push(value);if(String(value).startsWith('b_'))names.add(B.rogue_item[String(value).slice(2)]?.name);
  }}
  if(run.mapData.td.zd.some(page=>!page.length)){run.mapData.td.zd=run.mapData.td.zd.filter(page=>page.length);changed=true;}
@@ -184,14 +211,14 @@ function trunkData(pId, mId, n) {
 }
 function learn(run, id) {
   const book = B.rogue_book[id];
-  if (!book || run.role.books[id]>0) return {};
   const r = run.role;
+  if (!require('./skills.cjs').canLearn(r,book)) return {};
   r.books[id] = (r.books[id] || 0) + 1;
-  return learnSkills(r,book);
+  return learnSkills(r,book,r.books[id]===2);
 }
-function learnSkills(r,book) {
+function learnSkills(r,book,again=false) {
   const delta={};
-  const grasp=require('./skills.cjs').canGrasp(book);
+  const {canGrasp,grantBookKnacks}=require('./skills.cjs'),grasp=canGrasp(book);
   const children = new Set(book.skill);
   for (const sk of children)
     for (const child of [...(B.skill[sk]?.BigSkill||[]),...(B.skill[sk]?.Type1===2?B.skill_quality[sk]?.[3]?.BigSkill||[]:[])])
@@ -205,19 +232,7 @@ function learnSkills(r,book) {
     ];
     if(skill.Type1!==2||!B.skill_quality[sk]?.[3])continue;
     if(!grasp){delete r.skillGrasp.skillGrasp[sk];continue;}
-    const rules=require('../skill-knack-rules.cjs');
-    if(rules.school(sk)){
-      r.skillGrasp.skillGrasp[sk]=rules.grantInitial(r,sk,0,3);
-      continue;
-    }
-    const old=r.skillGrasp.skillGrasp[sk],rare=3,slot=[...(old?.slot||[])].filter(id=>B.skill_Trick[id].Trick_use_quality<=rare).slice(0,rare);
-    for(let quality=1;quality<=rare;quality++) {
-      const knack=B.skill_quality[sk][quality]?.knackid;
-      if(!knack)continue;
-      if(!r.skillGrasp.knackBag.includes(knack))r.skillGrasp.knackBag.push(knack);
-      if(slot.length<rare&&!slot.includes(knack))slot.push(knack);
-    }
-    r.skillGrasp.skillGrasp[sk]={rare,slot};
+    grantBookKnacks(r,sk,again);
   }
   return delta;
 }
@@ -225,7 +240,8 @@ function restoreSkills(run) {
   if(run.skillVersion===3)return require('./skills.cjs').normalize(run.role);
   const r=run.role;
   for(let id=1;id<=9;id++)r.skillMap[id]=[600,0,1];
-  for(const [id,count]of Object.entries(r.books))if(count>0)learnSkills(r,B.rogue_book[id]);
+  for(const [id,count]of Object.entries(r.books))
+    if(count>0&&B.rogue_book[id])learnSkills(r,B.rogue_book[id],count===2);
   require('./skills.cjs').normalize(r);
   run.skillVersion=3;
   return true;
@@ -342,6 +358,7 @@ function enter(run, id) {
   m.f = point.floor;
   m.ir=0;
   delete run.pvpOpponent;
+  delete run.pvpLoot;
   m.isPvP = t.type === 6001;
   m.td = trunkData(id, pick(t.maps), pick(t.npc));
   m.td.fs = [1001, 4001, 6001].includes(t.type) ? 1 : 0;
@@ -419,16 +436,23 @@ function acquire(role, id) {
   role.treasure[id] = 1;
   return true;
 }
-function loot(run, kind, rarities = [], exclude = []) {
-  const treasureNames=new Set([...Object.keys(run.role.treasure).filter(id=>run.role.treasure[id]>0),...(run.role.acquiredTreasures||[]),...exclude.filter(x=>String(x).startsWith('b_')).map(x=>String(x).slice(2))].map(id=>B.rogue_item[id]?.name).filter(Boolean));
+function treasureNames(role,exclude=[]){
+  const ids=[...Object.keys(role.treasure).filter(id=>role.treasure[id]>0),...(role.acquiredTreasures||[]),
+    ...exclude.filter(value=>String(value).startsWith('b_')).map(value=>String(value).slice(2))];
+  return new Set(ids.map(id=>B.rogue_item[id]?.name).filter(Boolean));
+}
+function loot(run, kind, rarities = [], exclude = [], preferred = null) {
+  const names=kind===1?treasureNames(run.role,exclude):null;
+  const reserved=new Set(exclude.map(String)),{canLearn}=require('./skills.cjs');
   const rows =
     kind === 1
       ? Object.values(B.rogue_item).filter(
-          (x) => require('./eligibility.cjs').trialTreasure(run,x) && !treasureNames.has(x.name),
+          (x) => (!preferred||preferred.has('b_'+x.id)) && require('./eligibility.cjs').trialTreasure(run,x) && !names.has(x.name),
         )
       : Object.values(B.rogue_book).filter(
           (x) =>
-            x.lvunlock <= run.levelId && !(run.role.books[x.id]>0) && x.skill.every((id) => B.skill[id]) && !exclude.includes(x.id),
+            (!preferred||preferred.has(x.id)) && x.lvunlock <= run.levelId &&
+            canLearn(run.role,x) && !reserved.has(String(x.id)),
         );
   const row = weighted(
     rows,
@@ -472,6 +496,8 @@ function complete(run, battleStats, response={note:{rogueCh:{}}}) {
     0,
   );
   if (t.valuables !== "0") {
+    if(t.type===6001&&battleStats&&Object.hasOwn(battleStats,'enemyRole'))
+      require('./loot.cjs').freezeOpponent(run,battleStats.enemyRole);
     // Original zd is a queue of three-choice loot sets. A b_ prefix denotes a
     // treasure; numeric choices denote a book, as consumed by RogueRewardUI.
     const loot=chestLoot(run);
@@ -491,6 +517,7 @@ module.exports = {
   B,
   pick,
   options,
+  validStartingOptions,
   migrateStartingBooks,
   create,
   prepare,

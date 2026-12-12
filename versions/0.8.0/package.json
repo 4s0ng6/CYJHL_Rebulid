@@ -2,17 +2,10 @@
   "name": "maplebz-offline",
   "version": "0.8.0",
   "private": true,
-  "scripts": {
-    "start": "node server/main.cjs",
-    "test": "node ../../test/check.cjs",
-    "build:android": "powershell -NoProfile -ExecutionPolicy Bypass -File android/Build-APK.ps1",
-    "verify:package": "python ../../test/check-packages.py",
-    "verify:workspace": "node ../../test/check.cjs --layout"
-  },
   "engines": {
     "node": ">=22"
   },
-  "devDependencies": {
-    "playwright": "1.62.1"
+  "scripts": {
+    "build:android": "python -B ../../build.py --version 0.8.0"
   }
 }

@@ -26,7 +26,7 @@ function refresh(run, gold = false) {
       r.type === 1 &&
       r.stage.includes(f) &&
       r.rate > 0 &&
-      (r.item[0]!==3 || !(run.role.books[r.item[1]]>0)) &&
+      (r.item[0]!==3 || require('./skills.cjs').canLearn(run.role,B.rogue_book[r.item[1]])) &&
       (r.item[0] !== 2 || (require('./eligibility.cjs').trialTreasure(run,B.rogue_item[r.item[1]]) && !(run.role.treasure[r.item[1]] > 0) && !(run.role.acquiredTreasures || []).includes(r.item[1]))) &&
       (!r.lvunlock || r.lvunlock <= run.levelId),
   );
@@ -39,9 +39,9 @@ function refresh(run, gold = false) {
       require("./commerce.cjs").cost(run.role, price(row, f), 1),
       0,
     ];
-    if (row.item[0] === 2)
+    if (row.item[0] === 2 || row.item[0] === 3)
       for (let j = eligible.length - 1; j >= 0; j--)
-        if (eligible[j].item[0] === 2 && eligible[j].item[1] === row.item[1]) eligible.splice(j, 1);
+        if (eligible[j].item[0] === row.item[0] && eligible[j].item[1] === row.item[1]) eligible.splice(j, 1);
   }
   for (const row of Object.values(B.rogue_store).filter(
     (r) => [4, 5].includes(r.type) && r.stage.includes(f),

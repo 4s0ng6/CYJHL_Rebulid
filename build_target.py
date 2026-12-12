@@ -88,8 +88,7 @@ def configure(work, version, game_name, application_id, origin, build_number):
     document = tree.getroot()
     original_package = document.attrib['package']
     document.set('package', application_id)
-    # A server-only edition retains the last shipped shell in its source tree.
-    # The kit's separate, user-signed APK is built from the selected source.
+    # A distributor may rebuild this version with a higher local build number.
     document.set(f'{{{ANDROID}}}versionName', version)
     document.set(f'{{{ANDROID}}}versionCode', str(build_number))
     app = document.find('application')
@@ -113,15 +112,15 @@ def configure(work, version, game_name, application_id, origin, build_number):
     registry = work / 'versions/manifest.json'
     data = json.loads(registry.read_text('utf-8'))
     row = next(r for r in data['versions'] if r['version'] == version)
+    row.update(sourceBuild=build_number, serverBuild=build_number)
     if row['mode'] == 'online':
-        row.update(sourceBuild=build_number, sourceServerBuild=build_number)
+        row['sourceServerBuild'] = build_number
         config = root / 'deploy/maplebz.env.example'
         body, matches = re.subn(r'^BZ_PUBLIC_ORIGIN=$', 'BZ_PUBLIC_ORIGIN=' + origin, config.read_text('utf-8'), flags=re.M)
         if matches != 1:
             raise ValueError('部署环境模板的公开地址入口已改变')
         config.write_bytes(body.encode('utf-8'))
     else:
-        row.update(releasedBuild=build_number, serverBuild=build_number)
         release = root / 'server/offline-release.json'
         offline = json.loads(release.read_text('utf-8'))
         offline['build'] = build_number
@@ -202,8 +201,7 @@ def build(work, version, game_name, artifact_name, application_id, origin, state
         record_file = state / 'build-number.json'
         record = json.loads(record_file.read_text('utf-8')) if record_file.exists() else {}
         row = next(r for r in json.loads((work / 'versions/manifest.json').read_text('utf-8'))['versions'] if r['version'] == version)
-        number = max(row['releasedBuild'] + 1, row.get('sourceBuild', 0),
-                     row.get('sourceServerBuild', row['serverBuild']), record.get('build', 0) + 1)
+        number = max(row['sourceBuild'], row['serverBuild'], record.get('build', 0) + 1)
         configure(work, version, game_name, application_id, origin, number)
         stage_keys(root, state, keytool, node, record, online)
         env = {**os.environ, 'BZ_NODE_BIN': str(node), 'BZ_PYTHON': sys.executable,

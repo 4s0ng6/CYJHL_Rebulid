@@ -2,45 +2,34 @@
   "active": "0.8.0",
   "versions": [
     {
-      "version": "2.7.1",
-      "previousVersion": "2.7.0",
-      "directory": "2.7.1",
-      "releasedBuild": 79,
-      "serverBuild": 83,
+      "version": "2.7.5",
+      "directory": "2.7.5",
+      "mode": "online",
       "port": 8782,
       "client": "client",
       "server": "server",
       "android": "android",
       "data": "data",
-      "mode": "online",
-      "apk": "apk/暴走英雄坛-2.7.0.apk",
-      "serverArchive": "server/2.7.1-83/MapleBZ-Server-2.7.1.zip",
-      "endpointConfiguration": "deployment.local.json",
       "privacyPolicyVersion": 2,
-      "apkVersion": "2.7.0"
+      "sourceBuild": 87,
+      "serverBuild": 87
     },
     {
       "version": "0.8.0",
-      "previousVersion": "0.7.0",
       "directory": "0.8.0",
-      "releasedBuild": 64,
-      "serverBuild": 64,
+      "mode": "offline",
       "port": 8783,
       "client": "client",
       "server": "server",
       "android": "android",
       "data": "data",
-      "mode": "offline",
+      "privacyPolicyVersion": 1,
       "sourceVersion": "2.3.1",
       "managementSource": "2.3.1",
       "switchingSource": "0.5.1",
-      "apk": "apk/MapleBZ-Offline-0.8.0.apk",
       "remoteUpdates": false,
-      "privacyPolicyVersion": 1
+      "sourceBuild": 64,
+      "serverBuild": 64
     }
-  ],
-  "artifactDirectories": {
-    "apk": "apk",
-    "server": "server"
-  }
+  ]
 }

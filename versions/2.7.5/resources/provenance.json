@@ -1,0 +1,143 @@
+{
+  "version": "2.7.5",
+  "resources": [
+    {
+      "path": "assets/sfx/native/f4/f4a4bc18-f14f-47b4-b593-4b557dd20441.b8121.mp3",
+      "url": "https://qcjhz.huarenfun.com/BzHero/assets/sfx/native/f4/f4a4bc18-f14f-47b4-b593-4b557dd20441.b8121.mp3",
+      "bytes": 1008118,
+      "sha256": "966f231f297e95fdbd83ec36d77a2a258da236c562d00dd046affef5fa22bcc0",
+      "md5": "b812153f066334e1330d174f012de80d",
+      "reason": "Original permanent-inn scene music missing in archived inputs; MD5 prefix matches the original native path; ori unchanged"
+    },
+    {
+      "path": "assets/prefabs/native/ed/edd215b9-2796-4a05-aaf5-81f96c9281ce.17df6.png",
+      "url": "https://qcjhz.huarenfun.com/BzHero/assets/prefabs/native/ed/edd215b9-2796-4a05-aaf5-81f96c9281ce.17df6.png",
+      "bytes": 129,
+      "sha256": "0e0575a015ed5eed69831003c3ce8cea6707aebb3ecd58f1a79e17b2416893ca",
+      "reason": "Original chat replay prefab dependency missing in archived inputs; supplied in this version only; ori unchanged"
+    },
+    {
+      "path": "assets/common/native/82/82562b8a-d908-4867-a665-8a02086b1883.e72c8.jpg",
+      "url": "https://qcjhz.huarenfun.com/BzHero/assets/common/native/82/82562b8a-d908-4867-a665-8a02086b1883.e72c8.jpg",
+      "bytes": 102355,
+      "sha256": "e68ff600d990681c87d391f0e77c256071f91ae70062dd2c6e23ebd7777cba5a",
+      "reason": "Original reincarnation opening prefab dependency missing in archived inputs; ori unchanged"
+    },
+    {
+      "path": "assets/sevendaySign/native/05/05dbb2fe-6dfd-458e-82fb-687a2a8257b6.77c4f.png",
+      "source": "ori/base.apk!/assets/assets/sevendaySign/native/05/05dbb2fe-6dfd-458e-82fb-687a2a8257b6.png",
+      "bytes": 38269,
+      "sha256": "13260f1f655f7847a570a5ec3f56cdcba1e6efadd4375c51b849e3f42d19b57f",
+      "md5": "77c4f2cbf803db1e7754d2e5a0fc994d",
+      "reason": "Original ten-day sign-in artwork; native bytes restored against the web bundle MD5."
+    },
+    {
+      "path": "assets/sevendaySign/native/1b/1badd07b-fc5c-41b8-8558-7c72e944f58b.6a638.png",
+      "source": "ori/base.apk!/assets/assets/sevendaySign/native/1b/1badd07b-fc5c-41b8-8558-7c72e944f58b.png",
+      "bytes": 60665,
+      "sha256": "c9e467a4aa0dcc790cc31882c6d6ba19fd612c16fd6b478b0c679821936f63fc",
+      "md5": "6a63854fa96a848b0c19b83c9a04eb4c",
+      "reason": "Original ten-day sign-in artwork; native bytes restored against the web bundle MD5."
+    },
+    {
+      "path": "assets/sevendaySign/native/24/247a7654-65b8-40b1-bc45-d95b57ef2564.65813.png",
+      "source": "ori/base.apk!/assets/assets/sevendaySign/native/24/247a7654-65b8-40b1-bc45-d95b57ef2564.png",
+      "bytes": 388874,
+      "sha256": "9dc42a5e44f2d7801676cbbbc91316540eec25bed460132827715d6759195de6",
+      "md5": "65813926a3bb07c1b9a5d18bdc26884a",
+      "reason": "Original ten-day sign-in artwork; native bytes restored against the web bundle MD5."
+    },
+    {
+      "path": "assets/sevendaySign/native/42/42803308-8516-4d06-831b-13c010a76c74.fcc20.png",
+      "source": "ori/base.apk!/assets/assets/sevendaySign/native/42/42803308-8516-4d06-831b-13c010a76c74.png",
+      "bytes": 2584,
+      "sha256": "c7d79008ad01b672cdd1d635f2d0af2f0a76b75f7260bbf144e38b8114636248",
+      "md5": "fcc20d1d9556a3dc61ba447d7515871d",
+      "reason": "Original ten-day sign-in artwork; native bytes restored against the web bundle MD5."
+    },
+    {
+      "path": "assets/sevendaySign/native/82/823e0115-89f7-44ae-a64c-588407f8d963.45f3b.png",
+      "source": "ori/base.apk!/assets/assets/sevendaySign/native/82/823e0115-89f7-44ae-a64c-588407f8d963.png",
+      "bytes": 73459,
+      "sha256": "19d7fcd78a4d6cca5e5834c8d8bbdf10bd10560d3dc5c4cb2a847d4a4d171afc",
+      "md5": "45f3b7e71c7eb6cdae60490a0c5e6e05",
+      "reason": "Original ten-day sign-in artwork; native bytes restored against the web bundle MD5."
+    },
+    {
+      "path": "assets/sevendaySign/native/84/84770f44-1a6a-4eb9-9165-d8111d857fc3.ef4a4.atlas",
+      "source": "ori/base.apk!/assets/assets/sevendaySign/native/84/84770f44-1a6a-4eb9-9165-d8111d857fc3.atlas",
+      "bytes": 3111,
+      "sha256": "597173abeec59624295055f8bc63a99bdadce328686f013931d89db0e2feebfb",
+      "md5": "ef4a4a9de7c99d757f628d9afec8e889",
+      "reason": "Original ten-day sign-in artwork; native bytes restored against the web bundle MD5."
+    },
+    {
+      "path": "assets/sevendaySign/native/8c/8c8c91f8-7ec4-459f-9515-d96431910b39.1c8bd.png",
+      "source": "ori/patch/sevendaySign/native/8c/8c8c91f8-7ec4-459f-9515-d96431910b39.png",
+      "bytes": 310075,
+      "sha256": "deee3c1f63ffcb29a6397c466f185de0bcb3a4daa241b839f59ad01cd1cf8228",
+      "md5": "1c8bd043a259a36508fa15feb6ca8fec",
+      "reason": "Original ten-day sign-in artwork; native bytes restored against the web bundle MD5."
+    },
+    {
+      "path": "assets/sevendaySign/native/ae/aeae3553-dba2-4fa5-bdfd-b62954f37245.ae9ae.png",
+      "source": "ori/base.apk!/assets/assets/sevendaySign/native/ae/aeae3553-dba2-4fa5-bdfd-b62954f37245.png",
+      "bytes": 129431,
+      "sha256": "c7bfb61de055fd025dbf284caf70d71d8511e872e3806bf1dc316527ceee5c09",
+      "md5": "ae9ae2524fb0a78c885266958797f6a5",
+      "reason": "Original ten-day sign-in artwork; native bytes restored against the web bundle MD5."
+    },
+    {
+      "path": "assets/sevendaySign/native/b0/b04e64a0-08d2-4551-bd31-b802bf928aa0.09ea7.png",
+      "source": "ori/base.apk!/assets/assets/sevendaySign/native/b0/b04e64a0-08d2-4551-bd31-b802bf928aa0.png",
+      "bytes": 6453,
+      "sha256": "b998f5f2735dff976c0ce7b66530c98d00325f4f384d5118332bca75310df9ea",
+      "md5": "09ea7269b704f03353d9fc8735286759",
+      "reason": "Original ten-day sign-in artwork; native bytes restored against the web bundle MD5."
+    },
+    {
+      "path": "assets/sevendaySign/native/b5/b58751cb-4703-4547-9eb2-a36a9cc0474e.a455f.png",
+      "source": "ori/base.apk!/assets/assets/sevendaySign/native/b5/b58751cb-4703-4547-9eb2-a36a9cc0474e.png",
+      "bytes": 34528,
+      "sha256": "4e0300bdd74dfd34941e1d05d34426fb4d4fba2f98d08c52b5556371d40a9778",
+      "md5": "a455fa7274bf9f9ed917a344c52ed6a1",
+      "reason": "Original ten-day sign-in artwork; native bytes restored against the web bundle MD5."
+    },
+    {
+      "path": "assets/sevendaySign/native/cc/cc244bae-42a4-4487-a9b7-ac0e00f977f0.c623f.png",
+      "source": "ori/base.apk!/assets/assets/sevendaySign/native/cc/cc244bae-42a4-4487-a9b7-ac0e00f977f0.png",
+      "bytes": 2678,
+      "sha256": "4f9b1be8fda3c7b718994275692f39981b839a1dab0d1421d8eefd52c4ab225b",
+      "md5": "c623f685465b41fcf00f626b28a969c4",
+      "reason": "Original ten-day sign-in artwork; native bytes restored against the web bundle MD5."
+    },
+    {
+      "path": "assets/sevendaySign/native/e4/e4e1d40b-a5b0-4cab-88cd-263bb2cb213a.a5449.png",
+      "source": "ori/base.apk!/assets/assets/sevendaySign/native/e4/e4e1d40b-a5b0-4cab-88cd-263bb2cb213a.png",
+      "bytes": 11596,
+      "sha256": "04c5192bfce17623db3f01603bf4ae3a950b8e08dd249f94d2aa356727b76756",
+      "md5": "a5449e96400b6961d95dcf7f38510bd0",
+      "reason": "Original ten-day sign-in artwork; native bytes restored against the web bundle MD5."
+    }
+  ],
+  "androidUI": {
+    "source": "ori/base.apk",
+    "resourceTable": "Android hdpi",
+    "assets": {
+      "res/b0.png": "official_float_logo.png",
+      "res/Hx.png": "official_login_background.png",
+      "res/LN.png": "official_login_title.png",
+      "res/pB.png": "official_account_icon.png",
+      "res/qJ.png": "official_password_icon.png",
+      "res/Qo.png": "official_account_dropdown.png (tfy_xiala)"
+    },
+    "layouts": [
+      "res/nD.xml activity_login1",
+      "res/O7.xml title",
+      "res/gx.xml float menu",
+      "res/Ok.xml float item",
+      "res/7h.xml input background"
+    ],
+    "adaptation": "Only account/password and switch-account are retained; native controls connect to the local server session API. Original SDK platform services are not included."
+  }
+}

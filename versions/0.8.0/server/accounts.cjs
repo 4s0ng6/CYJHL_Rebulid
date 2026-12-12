@@ -215,6 +215,8 @@ function batch(action, rows) {
       if (!require("./account-name.cjs")(account) || account === "admin")
         throw Error("账号格式无效或为管理账号");
       let u = next.users[account];
+      const previouslyEligible = !!(u?.enabled && !u.removed);
+      const previousRogueEligibility = u?.rogueEligibility;
       if (action === "create") {
         if (u && !u.removed) throw Error("账号已存在");
         if (!passwordValid(row.password))
@@ -256,6 +258,14 @@ function batch(action, rows) {
           default:
             throw Error("未知操作");
         }
+      }
+      if (previouslyEligible !== !!(u.enabled && !u.removed)) {
+        const honor=require('./rogue/honor.cjs');
+        if (honor.validEligibility(previousRogueEligibility)) {
+          const key=honor.calendar(Date.now()).quarter;
+          u.rogueEligibility={...previousRogueEligibility};
+          if (!Object.hasOwn(u.rogueEligibility,key)) u.rogueEligibility[key]=previouslyEligible;
+        } else u.rogueEligibility=previousRogueEligibility;
       }
       results.push({ account, ok: true, roleID:links(u)[realms.current()]||null,serverID:realms.current() });
     } catch (e) {

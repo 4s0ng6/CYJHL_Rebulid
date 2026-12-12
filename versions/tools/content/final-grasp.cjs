@@ -13,7 +13,7 @@ const nativeText=require(path.join(base,'server/config/skills-extra.json')).text
 const shared=require(path.join(base,'client/rules/five-school-data.js'));
 const inputs=['design-data.cjs','revised-three.cjs','growth-data.cjs','panel-plan.cjs','multiplayer-data.cjs','module-update.cjs','state-display.cjs','copy/copy-data.cjs','copy/player-state.cjs','copy/当前文案来源.json','copy/当前文案替换表.json'].map(p=>'projects/wuxue-grasp-design/'+p);
 const copy=require(path.join(project,'copy/当前文案替换表.json')),update=require(path.join(project,'module-update.cjs'));
-// Taiji fist is explicitly excluded from 2.7.1. Its installed five groups and
+// Taiji fist is excluded from the approved copy set. Its five groups and
 // stage growth remain in the earlier overlay; never consume the separate draft.
 if(copy.entries.length!==455||copy.entries.some(e=>e.schoolID===1000)||Object.keys(copy.texts).length!==455+copy.states.length*2)throw Error('Invalid approved copy scope');
 const revisionPath='projects/wuxue-grasp-design/定稿/2026-12-04-六门武学调整/修订参数.json';

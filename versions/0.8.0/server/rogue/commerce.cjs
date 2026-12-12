@@ -77,7 +77,7 @@ function grant(run, type, item, n, response) {
       [item]: r.treasure[item],
     };
   } else if(type===3){
-    if(r.books[item]>0)return;
+    if(!require('./skills.cjs').canLearn(r,B.rogue_book[item]))return;
     const skch=R.learn(run,item);(response.booksObj||={})[item]=r.books[item];
     Object.assign(response.note.rogueCh.skch||={},skch);response.note.rogueCh.skrl=r.skillGrasp.skillGrasp;
   }
