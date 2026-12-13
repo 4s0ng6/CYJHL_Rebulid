@@ -16,7 +16,7 @@ CUSTOM_RULES = {
 CUSTOM_FEATURES = ('finalGrasp', 'graspAdditions', 'fourSchoolGrasp', 'nativeSchoolGrasp',
                    'fiveSchoolGrasp', 'shengyuanArtifacts')
 ONLINE_BASE_RULES = {
-    'cycle-data', 'endless-cycle', 'player-resource-limits', 'rogue-silver', 'shengyuan-artifacts',
+    'cycle-data', 'endless-cycle', 'endless-paths', 'player-resource-limits', 'rogue-silver', 'shengyuan-artifacts',
     'inner-fusion-combat', 'inner-fusion-copy', 'inner-fusion-effects',
     'inner-fusion-enhancements', 'inner-fusion-matches',
 }
