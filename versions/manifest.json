@@ -1,9 +1,9 @@
 {
-  "active": "0.8.0",
+  "active": "0.9.0",
   "versions": [
     {
-      "version": "2.8.0",
-      "directory": "2.8.0",
+      "version": "2.8.2",
+      "directory": "2.8.2",
       "mode": "online",
       "port": 8782,
       "client": "client",
@@ -11,12 +11,12 @@
       "android": "android",
       "data": "data",
       "privacyPolicyVersion": 2,
-      "sourceBuild": 88,
-      "serverBuild": 88
+      "sourceBuild": 90,
+      "serverBuild": 90
     },
     {
-      "version": "0.8.0",
-      "directory": "0.8.0",
+      "version": "0.9.0",
+      "directory": "0.9.0",
       "mode": "offline",
       "port": 8783,
       "client": "client",
@@ -24,12 +24,12 @@
       "android": "android",
       "data": "data",
       "privacyPolicyVersion": 1,
-      "sourceVersion": "2.3.1",
-      "managementSource": "2.3.1",
+      "sourceVersion": "2.8.2",
+      "managementSource": "2.8.2",
       "switchingSource": "0.5.1",
       "remoteUpdates": false,
-      "sourceBuild": 64,
-      "serverBuild": 64
+      "sourceBuild": 67,
+      "serverBuild": 67
     }
   ]
 }

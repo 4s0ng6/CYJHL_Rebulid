@@ -15,7 +15,7 @@ CUSTOM_RULES = {
 }
 CUSTOM_FEATURES = ('finalGrasp', 'graspAdditions', 'fourSchoolGrasp', 'nativeSchoolGrasp',
                    'fiveSchoolGrasp', 'shengyuanArtifacts')
-ONLINE_BASE_RULES = {
+SHARED_BASE_RULES = {
     'cycle-data', 'endless-cycle', 'endless-paths', 'player-resource-limits', 'rogue-silver', 'shengyuan-artifacts',
     'inner-fusion-combat', 'inner-fusion-copy', 'inner-fusion-effects',
     'inner-fusion-enhancements', 'inner-fusion-matches',
@@ -73,55 +73,48 @@ class SourceEdits:
                 temporary.replace(path)
 
 
-def select_combat(edit, online):
+def select_combat(edit):
     entry = 'client/app/entry.js'
     replay_import = "import '../rules/base-replay.js';\n"
-    for name in sorted(CUSTOM_RULES | ({'shadow-blades', 'overlord-blade', 'fire-blade'} if online else set())):
+    for name in sorted(CUSTOM_RULES | {'shadow-blades', 'overlord-blade', 'fire-blade'}):
         statement = f"import '../rules/{name}.js';\n"
-        if online and name == 'cycle-data':
+        if name == 'cycle-data':
             # Tower and world NPCs need the level helpers. The base client
             # and role store do not install the custom hunger rule.
             edit.change(entry, statement, '')
             continue
-        if online and name == 'shengyuan-artifacts':
+        if name == 'shengyuan-artifacts':
             # Fusion uses transferMana from this module. The base edition skips its overlay installer.
             edit.change(entry, statement, statement + replay_import)
             continue
         edit.change(entry, statement, replay_import if name == 'shengyuan-artifacts' else '')
         edit.files[f'client/rules/{name}.js'] = None
     edit.files['client/rules/base-replay.js'] = (HERE / 'base-replay.js').read_text('utf-8')
-    systems = 'client/app/systems.js'
-    if online:
-        # The same UI still receives authoritative fusion capabilities/updates.
-        martial = 'client/app/features/martial-modules.js'
-        edit.line(martial, 'import {installFiveSchoolGrasp}')
-        edit.section(martial, '      if(modules.graspModification){', '      engineMode=',
-                     "      if(modules.graspModification)throw Error('请连接配套基础规则服务端');\n"
-                     "      fusion=S.installInnerFusionCombat(req);\n")
-        edit.change('client/rules/base-replay.js', "'base-combat-v1'", "'base-fusion-v1'")
-        settings = 'server/module-settings.cjs'
-        edit.change(settings, 'graspModification: true, innerFusion: true', 'graspModification: false, innerFusion: true')
-        edit.change(settings, 'function validate(data) {', """function validate(data) {
+    # The same UI still receives authoritative fusion capabilities/updates.
+    martial = 'client/app/features/martial-modules.js'
+    edit.line(martial, 'import {installFiveSchoolGrasp}')
+    edit.section(martial, '      if(modules.graspModification){', '      engineMode=',
+                 "      if(modules.graspModification)throw Error('请连接配套基础规则服务端');\n"
+                 "      fusion=S.installInnerFusionCombat(req);\n")
+    edit.change('client/rules/base-replay.js', "'base-combat-v1'", "'base-fusion-v1'")
+    settings = 'server/module-settings.cjs'
+    edit.change(settings, 'graspModification: true, innerFusion: true', 'graspModification: false, innerFusion: true')
+    edit.change(settings, 'function validate(data) {', """function validate(data) {
   if (data?.graspModification === true) throw Error('此构建未包含领悟修改模块');""")
-        fusion = 'server/inner-fusion.cjs'
-        edit.section(fusion, 'const localKnackMatches =', 'const manualCoefficients =')
-        edit.line(fusion, 'const local = grasp.enabled() && localKnackMatches.get(id);')
-        edit.change(fusion, '[...native, ...(local || [])]', 'native')
-    else:
-        edit.line(systems, 'import {installFiveSchoolGrasp}')
-        edit.section(systems, ' installFiveSchoolGrasp(context);', ' installRole(context);')
+    fusion = 'server/inner-fusion.cjs'
+    edit.section(fusion, 'const localKnackMatches =', 'const manualCoefficients =')
+    edit.line(fusion, 'const local = grasp.enabled() && localKnackMatches.get(id);')
+    edit.change(fusion, '[...native, ...(local || [])]', 'native')
     edit.files['client/app/features/five-school-grasp.js'] = None
     effective = 'server/effective-config.cjs'
     edit.section(effective, "const definitions =", "module.exports = {")
     exports = "  tables: original.tables, battleConfig: original, skillsExtra: extra,"
-    if online:
-        exports += "\n  nativeBattleConfig: original, nativeTexts: extra.text,"
+    exports += "\n  nativeBattleConfig: original, nativeTexts: extra.text,"
     edit.section(effective, "  definitions, tables,", "\n};", exports)
 
     battle = 'server/battle-runtime.cjs'
     edit.section(battle, "  require('../client/rules/shengyuan-artifacts.js')",
-                 "  require('../client/rules/inner-fusion-combat.js')" if online else
-                 "  require('../client/systems/treasure-runtime.js')")
+                 "  require('../client/rules/inner-fusion-combat.js')")
     for file, count in [('server/solo-replay.cjs', 1), ('server/pvp-records.cjs', 1), ('server/pvp.cjs', 2)]:
         edit.change(file, "rules/shengyuan-artifacts.js", "rules/base-replay.js", count)
     edit.change('client/app/features/replay-lifecycle.js', 'MapleShengyuanArtifacts', 'MapleBaseReplay', 2)
@@ -141,14 +134,12 @@ def select_combat(edit, online):
     edit.line('server/rebirth.cjs', "require('../client/rules/cycle-data.js').migrate(r);")
 
 
-def select_acquisition(edit, online):
+def select_acquisition(edit):
     knack = 'server/skill-knack-rules.cjs'
     edit.change(knack, 'const {tables: B, definitions}', 'const {tables: B}')
     edit.line(knack, 'const four =')
     edit.line(knack, 'const final =')
     edit.line(knack, 'const school =')
-    if not online:
-        edit.change(knack, '(final.schools.find(s=>s.id===id)?.firstStage||1)', '1')
     edit.change(knack, '(!school(id) && !partial', '(!partial')
     edit.section(knack, '// Free initial grades', 'module.exports =')
     edit.change(knack, '{baseSkill, school, validateSlots, grantInitial}', '{baseSkill, validateSlots}')
@@ -193,7 +184,7 @@ def select_acquisition(edit, online):
     edit.section(treasure, "  const entity=req('BattleEntity')", '  return items;')
 
 
-def select_activity(edit, online):
+def select_activity(edit):
     rules = 'server/inn-rules.cjs'
     edit.line(rules, "{id:'permanent'")
     edit.change(rules, "  return {id:'38:permanent',permanent:true};",
@@ -207,12 +198,8 @@ def select_activity(edit, online):
     edit.change(inn, '!rules.compatibleCampaign(role.inn.campaign)', 'role.inn.campaign!==current.id')
     edit.change(inn, 'rules.compatibleCampaign(r.inn.campaign)', 'r.inn.campaign===current.id')
     edit.change(inn, 'localPermanent:true', 'localPermanent:false')
-    if online:
-        edit.change('server/activities.cjs', 'const activityList = [...sign.activityList,38];',
-                    "const activityList = [...sign.activityList];\n  if (require('./inn-rules.cjs').campaign(now)) activityList.push(38);")
-    else:
-        edit.change('server/activities.cjs', '[...new Set([...sign.activityList,38])]',
-                    "require('./inn-rules.cjs').campaign(Date.now()) ? [...sign.activityList,38] : sign.activityList")
+    edit.change('server/activities.cjs', 'const activityList = [...sign.activityList,38];',
+                "const activityList = [...sign.activityList];\n  if (require('./inn-rules.cjs').campaign(now)) activityList.push(38);")
     edit.line('client/app/systems.js', 'import {installAchievements}')
     edit.change('client/app/systems.js', 'installAchievements(context);')
     edit.files['client/app/features/achievements.js'] = None
@@ -229,7 +216,7 @@ def select_activity(edit, online):
     edit.change('server/main.cjs', 'equipmentCapacity: 999,', "equipmentCapacity: require('./equipment-capacity.cjs').capacity,")
 
 
-def select_contract(edit, independent, online):
+def select_contract(edit, independent):
     contract = 'client/systems/content-contract.js'
     edit.change(contract, "'seven-school-grasp-v2', ", "'base-combat-v1', ")
     edit.change(contract, ", 'cycle-hunger-base-v1'", '')
@@ -242,7 +229,7 @@ def select_contract(edit, independent, online):
     edit.section(support, "    required_rules = ", "    if not required_rules",
                  f"    required_rules = set({paths!r})\n")
     registry = 'server/content-features.cjs'
-    for feature in CUSTOM_FEATURES + (('shadowBlades', 'overlordBlade', 'fireBlade') if online else ()):
+    for feature in CUSTOM_FEATURES + ('shadowBlades', 'overlordBlade', 'fireBlade'):
         start = f'  {feature}:{{'
         source = edit.read(registry)
         if source.count(start) != 1:
@@ -251,16 +238,15 @@ def select_contract(edit, independent, online):
         if not match:
             raise ValueError(f'玩法登记结构变化：{feature}')
         edit.section(registry, start, match.group())
-    # Progression no longer migrates hunger. Online towerGuards still uses
+    # Progression no longer migrates hunger. The towerGuards module still uses
     # this module for NPC levels and expanded primary attributes.
     edit.change(registry, "modules:['client/rules/cycle-data.js','server/progression.cjs'",
                 "modules:['server/progression.cjs'")
     edit.change(registry, "'test/inn-permanent.cjs',", '')
     edit.change(registry, "'test/achievement-claim-all.cjs',", '')
     edit.change(registry, ",'client/app/features/achievements.js'", '')
-    if online:
-        for name in ('five-school-data', 'four-school-data', 'final-grasp-data'):
-            edit.change(registry, f"'client/rules/{name}.js',", '')
+    for name in ('five-school-data', 'four-school-data', 'final-grasp-data'):
+        edit.change(registry, f"'client/rules/{name}.js',", '')
 
 
 def apply(work, version, modified):
@@ -277,8 +263,8 @@ def apply(work, version, modified):
     profile_name = 'client/content-profile.json'
     profile = json.loads(edit.read(profile_name))
     rules = profile['localRules']
-    independent = ONLINE_BASE_RULES if mode == 'online' else set()
-    custom = CUSTOM_RULES | ({'shadow-blades', 'overlord-blade', 'fire-blade'} if mode == 'online' else set())
+    independent = SHARED_BASE_RULES
+    custom = CUSTOM_RULES | {'shadow-blades', 'overlord-blade', 'fire-blade'}
     expected = {f'rules/{name}.js' for name in custom | independent | {'gem-reflection'}}
     installed = {'rules/' + file.name for file in (root / 'client/rules').glob('*.js')}
     if set(rules) != expected or installed != expected:
@@ -288,14 +274,14 @@ def apply(work, version, modified):
             raise ValueError(f'输入规则与源码清单不符：{name}')
     if modified:
         return
-    select_combat(edit, mode == 'online')
-    select_acquisition(edit, mode == 'online')
-    select_activity(edit, mode == 'online')
-    select_contract(edit, independent, mode == 'online')
+    select_combat(edit)
+    select_acquisition(edit)
+    select_activity(edit)
+    select_contract(edit, independent)
+    profile['ruleFlavor'] = 'base'
     if mode == 'online':
         # The normal update baseline intentionally excludes mutable JS rules.
         # Pin the edition so a signed update cannot change the save rules.
-        profile['ruleFlavor'] = 'base'
         edit.change('android/online_inputs.py', "('schemaVersion', 'engine', 'files', 'configs')",
                     "('schemaVersion', 'engine', 'files', 'configs', 'ruleFlavor')")
     profile['localRules'] = {

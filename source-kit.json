@@ -1,8 +1,8 @@
 {
   "format": 1,
   "versions": [
-    "2.8.0",
-    "0.8.0"
+    "2.8.2",
+    "0.9.0"
   ],
   "resources": {
     "logicalFiles": 124729,

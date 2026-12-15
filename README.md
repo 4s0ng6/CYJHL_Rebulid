@@ -2,13 +2,13 @@
 
 Use 64-bit Windows with Python 3.11+ and Node.js 22+. Work from the repository root or extract the complete source ZIP. For a release download, compare `Get-FileHash .\CYJHL-Source-*.zip -Algorithm SHA256` with the matching `.sha256` file. [Releases](https://github.com/4s0ng6/CYJHL_Rebulid/releases)
 
-## Changes in 2.8.0
+## Changes in 2.8.2 and 0.9.0
 
-- **Endless Reincarnation (无尽轮回)** adds 21 treasure set paths and 30 linked effects. Merchants now offer missing set pieces, discounted forging, rest and stock refreshes. Encounter choices show their costs and the resources you will have left.
-- **Regular exploration (普通无量天机)** adds weekly sky effects. Each run keeps the sky it started with, even across a weekly reset. All eight careers now receive their configured starting items. Picking up duplicate or lower-tier equipment converts it into silver bags.
-- **Administration** lists an account’s characters across realms. Use `/characters` to copy progress within a realm or transfer a character. Use `/rogue` to manage the sky for new runs and fallback opponents for each realm.
+The online edition starts at **2.8.2 (build 90)**. Standalone **0.9.0 (build 67)** now uses the same gameplay and management code. It keeps the embedded server, local save directory and offline startup. Back up your saves before upgrading. Keep the same ruleset, application ID and signing directory for an in-place upgrade.
 
-The online source starts at build 88. The standalone edition stays at 0.8.0, build 64.
+- **Endless Cycle (无尽轮回)** now previews guardians and combat moods on the map. Eight moods can upgrade matching treasures after a victory. New encounters include 访珍, 传功 and 淬炼.
+- Merchant stock and equipment recycling now take the best gear of each type into account. Floor 700 is a balancing target. Runs can continue beyond it.
+- Both editions include these changes in the `local` and `base` rulesets. The standalone edition also gains the treasure paths, weekly exploration effects and realm management introduced since its previous release.
 
 ## Build
 
@@ -18,17 +18,17 @@ Double-click the script for your edition and enter the ruleset, game display nam
 
 | Version | Windows build script | Output |
 | --- | --- | --- |
-| 2.8.0 (online) | [`build-2.8.0.cmd`](build-2.8.0.cmd) | APK and matching server ZIP |
-| 0.8.0 (standalone) | [`build-0.8.0.cmd`](build-0.8.0.cmd) | APK with embedded server and game assets |
+| 2.8.2 (online) | [`build-2.8.2.cmd`](build-2.8.2.cmd) | APK and matching server ZIP |
+| 0.9.0 (standalone) | [`build-0.9.0.cmd`](build-0.9.0.cmd) | APK with embedded server and game assets |
 
 Preview the online settings in PowerShell before downloading or building.
 
 ```powershell
-.\build-2.8.0.cmd --plan --rules base --server game.example.com
+.\build-2.8.2.cmd --plan --rules base --server game.example.com
 ```
 
-[node-license]: versions/0.8.0/android/licenses/NODE-LICENSE.txt
-[libcxx-license]: versions/0.8.0/android/licenses/LIBCXX-LICENSE.txt
+[node-license]: versions/0.9.0/android/licenses/NODE-LICENSE.txt
+[libcxx-license]: versions/0.9.0/android/licenses/LIBCXX-LICENSE.txt
 
 <!-- build-scripts:end -->
 

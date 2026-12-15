@@ -1,0 +1,47 @@
+(function(){
+  const A=Admin,M=AdminModel,{$,$$,el}=A;let role=null,catalog=null,equipment=[],equipmentRevision=0,roleID=null,generation=0,saving=false,dirty=false;
+  const changed=event=>{if(!['skill-search','skill-filter','batch-level','equipment'].includes(event.target.id))dirty=true;};$('#editor').addEventListener('input',changed);$('#editor').addEventListener('change',changed);
+  window.addEventListener('beforeunload',event=>{if(dirty||saving){event.preventDefault();event.returnValue='';}});
+  function field(label,input){const node=el('label',{class:'field'},label);node.append(input);return node;}
+  function inputNumber(value,min=0,max=1e9){const input=el('input',{type:'number',min,max,step:1});input.value=value;return input;}
+  function base(){
+    $('#base-fields').replaceChildren();
+    for(const [key,[label,index]]of Object.entries(M.fields)){let input;if(key==='gender'){input=el('select');input.add(new Option('男',0));input.add(new Option('女',1));}else input=key==='name'?el('input',{maxlength:16}):inputNumber(0,key==='evilness'?-1e9:0,M.attributeMaximum(key));input.name=key;input.value=key==='gold'?role.curGold:role.baseValueAy[index];$('#base-fields').append(field(label,input));}
+    for(const [id,rows,value]of [['realm',catalog.realms,role.realm??role.baseValueAy[49]??0],['appearance',catalog.appearances,role.appearanceGrade],['spouse',catalog.spouses,role.marryObj?.marryNpc||0],['school',catalog.schools,role.baseValueAy[23]],['senior-school',catalog.seniorSchools,role.seniorSchool||0]]){A.options($('#'+id),rows);if(id==='spouse'&&!rows.some(row=>row.id===value))$('#'+id).add(new Option(value?'当前伴侣 #'+value:'未设置',value));$('#'+id).value=value;}
+    $('#psych').value=role.veinObj?.[0]||0;$('#reset-meridians').checked=false;
+  }
+  function progression(){
+    const data=role.progression||{};$('#rounds').value=data.rounds||0;$('#first-life-name').value=data.firstLifeName||role.baseValueAy[1];$('#progression-fields').replaceChildren();
+    for(const [key,title]of [['blood','血脉培养属性点'],['cultivation','专属培养属性点'],['random','培养随机属性点']]){const section=el('div',{class:'section-gap'}),grid=el('div',{class:'field-grid four section-gap'});section.append(el('h3',{},title));for(let i=0;i<4;i++){const input=inputNumber(data[key]?.[i]||0);input.dataset.progression=key;input.dataset.index=i;grid.append(field(['臂力','身法','根骨','悟性'][i],input));}section.append(grid);$('#progression-fields').append(section);}
+  }
+  function skills(){
+    $('#skills').replaceChildren();
+    for(const skill of catalog.skills){const row=el('label',{class:'skill-row',title:skill.description||''});row.dataset.name=skill.name;row.dataset.id=skill.id;row.dataset.normal=String(!skill.adminOnly);const span=el('span',{},skill.name);span.append(el('small',{},'#'+skill.id+(skill.adminOnly?(skill.npc?' · NPC':' · 隐藏／暂未开放'):'')));const input=inputNumber(role.skillMap[skill.id]?.[0]||0,0,999);input.dataset.skill=skill.id;input.setAttribute('aria-label',skill.name+'等级');row.append(span,input);$('#skills').append(row);}filterSkills();
+  }
+  function filterSkills(){const q=$('#skill-search').value.trim().toLowerCase(),mode=$('#skill-filter').value;let count=0;for(const row of $$('.skill-row')){row.hidden=!(row.dataset.name+' '+row.dataset.id).toLowerCase().includes(q)||(mode==='learned'&&!(role.skillMap[row.dataset.id]?.[0]>0))||(mode==='normal'&&row.dataset.normal!=='true');if(!row.hidden)count++;}$('#skill-count').textContent=count+' 门';}
+  function equipmentFields(){
+    const selected=equipment.find(row=>String(row.id)===$('#equipment').value);$('#equipment-attrs').replaceChildren();$('#equipment-empty').hidden=!!selected;$('#save-equipment').disabled=!selected;
+    if(!selected)return;
+    for(const [key,value]of Object.entries(selected.attrs)){const row=el('div',{class:'equipment-row'}),type=el('select',{class:'attr-type'}),strength=inputNumber(Array.isArray(value)?value[1]:value,1),skill=el('select',{class:'attr-skill'});strength.className='attr-strength';for(const option of selected.options)type.add(new Option(option.name,option.key));type.value=key;for(const option of selected.skills)skill.add(new Option(option.name,option.id));skill.value=Array.isArray(value)?value[0]:selected.skills[0]?.id;const skillLabel=field('关联武学',skill),valueLabel=field('实际数值',strength),hint=el('small',{class:'help'});valueLabel.append(hint);const update=reset=>{const option=selected.options.find(option=>String(option.key)===type.value);hint.textContent='原随机上限 '+(option?.max??'—');if(reset)strength.value=option?.max??1;skillLabel.hidden=type.value!=='19';};type.onchange=()=>update(true);update(false);row.append(field('属性种类',type),valueLabel,skillLabel);$('#equipment-attrs').append(row);}
+  }
+  async function load(){
+    const id=roleID,seq=++generation;if(!id)return;
+    $('#editor').hidden=true;A.status('#role-status','');$('#role-info').textContent='正在读取角色…';
+    try{const [next,gear]=await Promise.all([A.api('/api/role',{role:id}),A.api('/api/equipment',{role:id})]);if(seq!==generation||id!==roleID)return;role=next;equipment=gear.equipment||[];equipmentRevision=gear.adminRevision||0;base();progression();skills();A.options($('#equipment'),equipment);equipmentFields();$('#editor').hidden=false;$('#role-info').textContent='角色 ID '+role.roleID+' · 存档修订 '+role.revision+' · 管理修订 '+(role.adminRevision||0);dirty=false;}catch(error){if(seq===generation){$('#role-info').textContent='角色读取失败';A.status('#page-status',error.message,true);}}
+  }
+  async function enter(){
+    const [next,roles]=await Promise.all([A.api('/api/catalog'),A.api('/api/roles')]);catalog=next;const requested=new URLSearchParams(location.search).get('role');roleID=roles.find(row=>String(row.roleID)===requested)?.roleID||roles[0]?.roleID||null;
+    A.options($('#accounts'),roles.map(row=>({id:row.roleID,name:(row.account||'#'+row.roleID)+' · '+row.name})));$('#accounts').value=roleID;$('#role-empty').hidden=!!roleID;$('#refresh').disabled=!roleID;if(roleID)await load();else $('#role-info').textContent='当前服暂无角色';
+  }
+  $('#accounts').onchange=async()=>{if(dirty&&!confirm('切换角色会放弃未保存的修改，继续？')){$('#accounts').value=roleID;return;}roleID=Number($('#accounts').value);const url=new URL(location.href);url.searchParams.set('role',roleID);history.replaceState(null,'',url.pathname+url.search);dirty=false;await load();};
+  const reload=()=>{if(!dirty||confirm('重新读取会放弃未保存的修改，继续？'))load();};$('#refresh').onclick=reload;$('#discard').onclick=reload;
+  for(const button of $$('[data-tab]'))button.onclick=()=>{for(const tab of $$('[data-tab]')){tab.setAttribute('aria-selected',String(tab===button));tab.tabIndex=tab===button?0:-1;}for(const panel of $$('[data-panel]'))panel.hidden=panel.dataset.panel!==button.dataset.tab;};
+  $('.tabbar').addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;const tabs=$$('[data-tab]'),index=tabs.indexOf(document.activeElement);if(index<0)return;event.preventDefault();const next=event.key==='Home'?0:event.key==='End'?tabs.length-1:(index+(event.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;tabs[next].click();tabs[next].focus();});
+  $('#skill-search').oninput=filterSkills;$('#skill-filter').onchange=filterSkills;
+  function batch(learned){try{const level=M.integer($('#batch-level').value,'批量等级',0,999);let count=0;for(const row of $$('.skill-row')){const input=row.querySelector('[data-skill]');if(learned?!(role.skillMap[input.dataset.skill]?.[0]>0):row.hidden)continue;input.value=level;count++;}dirty=!!count||dirty;$('#batch-status').textContent='已修改 '+count+' 门武学，点击“保存角色”提交。';}catch(error){$('#batch-status').textContent=error.message;}}
+  $('#batch-visible').onclick=()=>batch(false);$('#batch-learned').onclick=()=>batch(true);$('#equipment').onchange=equipmentFields;
+  async function save(button,fn){await A.run(button,'#role-status',async()=>{saving=true;const unlock=A.lock($('#page-content'));try{await fn();dirty=false;await load();A.status('#role-status','已保存，请玩家在游戏中重新读档。');}finally{unlock();saving=false;}});}
+  $('#save').onclick=()=>save($('#save'),async()=>{const values=Object.fromEntries($$('#base-fields [name]').map(input=>[input.name,input.value]));Object.assign(values,{school:$('#school').value,seniorSchool:$('#senior-school').value,realm:$('#realm').value,appearanceGrade:$('#appearance').value,spouse:$('#spouse').value,psych:$('#psych').value,resetMeridians:$('#reset-meridians').checked});const p={rounds:$('#rounds').value,firstLifeName:$('#first-life-name').value};for(const key of ['blood','cultivation','random'])p[key]=$$('[data-progression="'+key+'"]').map(input=>input.value);const skills=Object.fromEntries($$('[data-skill]').map(input=>[input.dataset.skill,input.value]));await A.api('/api/role',{role:roleID,method:'PATCH',data:M.rolePatch(role,values,skills,p)});});
+  $('#save-equipment').onclick=()=>{if(dirty&&!confirm('装备将单独保存并重新读取角色，其他未保存的角色修改会被放弃，继续？'))return;save($('#save-equipment'),async()=>{const eq=equipment.find(row=>String(row.id)===$('#equipment').value);if(!eq)throw Error('请选择装备');const attrs={};for(const row of $('#equipment-attrs').children){const key=row.querySelector('.attr-type').value;if(Object.hasOwn(attrs,key))throw Error('装备属性种类不能重复');const value=M.integer(row.querySelector('.attr-strength').value,'装备属性',1,1e9);attrs[key]=key==='19'?[Number(row.querySelector('.attr-skill').value),value]:value;}await A.api('/api/equipment',{role:roleID,method:'PATCH',data:{id:eq.id,attrs,adminRevision:equipmentRevision}});});};
+  A.requireAdmin(enter);
+})();
