@@ -1,0 +1,11 @@
+{
+  "name": "maplebz-online",
+  "version": "2.9.1",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build:android": "python -B ../../build.py --version 2.9.1"
+  }
+}

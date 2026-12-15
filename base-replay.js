@@ -1,6 +1,6 @@
 // A recorded fight must be replayed under the same combat rules as its producer.
 (function (root) {
-  const VERSION = 'base-combat-v1';
+  const VERSION = 'base-fusion-v1';
   function assertReplayVersion(version) {
     if (version !== VERSION) throw Error('录像计算规则不同，请使用此规则版本生成的录像');
   }

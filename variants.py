@@ -87,7 +87,7 @@ def select_combat(edit):
             # Fusion uses transferMana from this module. The base edition skips its overlay installer.
             edit.change(entry, statement, statement + replay_import)
             continue
-        edit.change(entry, statement, replay_import if name == 'shengyuan-artifacts' else '')
+        edit.change(entry, statement)
         edit.files[f'client/rules/{name}.js'] = None
     edit.files['client/rules/base-replay.js'] = (HERE / 'base-replay.js').read_text('utf-8')
     # The same UI still receives authoritative fusion capabilities/updates.
@@ -96,7 +96,6 @@ def select_combat(edit):
     edit.section(martial, '      if(modules.graspModification){', '      engineMode=',
                  "      if(modules.graspModification)throw Error('请连接配套基础规则服务端');\n"
                  "      fusion=S.installInnerFusionCombat(req);\n")
-    edit.change('client/rules/base-replay.js', "'base-combat-v1'", "'base-fusion-v1'")
     settings = 'server/module-settings.cjs'
     edit.change(settings, 'graspModification: true, innerFusion: true', 'graspModification: false, innerFusion: true')
     edit.change(settings, 'function validate(data) {', """function validate(data) {
@@ -134,7 +133,26 @@ def select_combat(edit):
     edit.line('server/rebirth.cjs', "require('../client/rules/cycle-data.js').migrate(r);")
 
 
-def select_acquisition(edit):
+def select_offline_starter(edit):
+    # The independent offline source line still includes a custom starter.
+    store = 'server/store.cjs'
+    edit.change(store, "const role=saved?structuredClone(saved):require('./test-profile.cjs').create(account,Math.max(0,...Object.keys(roles).map(Number))+1,initialRole());\n  if(!saved)role.serverID=serverID;",
+                """const role = saved ? structuredClone(saved) : initialRole();
+  if (!saved) {
+    role.roleID = Math.max(0, ...Object.keys(roles).map(Number)) + 1;
+    role.serverID = serverID;
+    role.baseValueAy[0] = account;
+    role.baseValueAy[1] = account.slice(0, 16);
+    role.skillGrasp = {skillGrasp:{}, knackBag:[]};
+  }""")
+    edit.change(store, "if(role.profile&&role.profile!==require('./test-profile.cjs').VERSION){require('./test-profile.cjs').configure(role);changed=adminChanged=true;}",
+                "if(role.profile || role.sevenSchoolRulesVersion) throw Error('此角色使用本服魔改规则，请使用配套版本打开原存档');")
+    edit.change('server/backup.cjs', '    const profile = require("./test-profile.cjs"),',
+                """    if(role.profile || role.sevenSchoolRulesVersion) throw Error('此备份使用本服魔改规则，原数据已保留');
+    const profile = require("./test-profile.cjs"),""")
+
+
+def select_acquisition(edit, mode):
     knack = 'server/skill-knack-rules.cjs'
     edit.change(knack, 'const {tables: B, definitions}', 'const {tables: B}')
     edit.line(knack, 'const four =')
@@ -158,24 +176,11 @@ def select_acquisition(edit):
     edit.change(books, "      grasp={rare:3,slot};\n    }", "      grasp={rare:3,slot};")
     edit.files['server/seven-school-migration.cjs'] = None
 
-    # New accounts use store.initialRole(), without the level-600 test grants.
     store = 'server/store.cjs'
-    edit.change(store, "const role=saved?structuredClone(saved):require('./test-profile.cjs').create(account,Math.max(0,...Object.keys(roles).map(Number))+1,initialRole());\n  if(!saved)role.serverID=serverID;",
-                """const role = saved ? structuredClone(saved) : initialRole();
-  if (!saved) {
-    role.roleID = Math.max(0, ...Object.keys(roles).map(Number)) + 1;
-    role.serverID = serverID;
-    role.baseValueAy[0] = account;
-    role.baseValueAy[1] = account.slice(0, 16);
-    role.skillGrasp = {skillGrasp:{}, knackBag:[]};
-  }""")
-    edit.change(store, "if(role.profile&&role.profile!==require('./test-profile.cjs').VERSION){require('./test-profile.cjs').configure(role);changed=adminChanged=true;}",
-                "if(role.profile || role.sevenSchoolRulesVersion) throw Error('此角色使用本服魔改规则，请使用配套版本打开原存档');")
     edit.line(store, "['./seven-school-migration.cjs'")
     edit.line(store, "['../client/rules/cycle-data.js'")
-    edit.change('server/backup.cjs', '    const profile = require("./test-profile.cjs"),',
-                """    if(role.profile || role.sevenSchoolRulesVersion) throw Error('此备份使用本服魔改规则，原数据已保留');
-    const profile = require("./test-profile.cjs"),""")
+    if mode == 'offline':
+        select_offline_starter(edit)
     # The administrative true-essence item is a protocol display alias. Remove
     # the separately added inventory catalogue and overworld combat effects.
     edit.line('server/inventory.cjs', 'for(const [id,t]of Object.entries(B.rogue_item))')
@@ -184,7 +189,7 @@ def select_acquisition(edit):
     edit.section(treasure, "  const entity=req('BattleEntity')", '  return items;')
 
 
-def select_activity(edit):
+def select_activity(edit, mode):
     rules = 'server/inn-rules.cjs'
     edit.line(rules, "{id:'permanent'")
     edit.change(rules, "  return {id:'38:permanent',permanent:true};",
@@ -213,7 +218,8 @@ def select_activity(edit):
     capacity = 'server/equipment-capacity.cjs'
     edit.change(capacity, 'const capacity = 999;', 'const capacity = Number(require("./config/constants.json")[60]);')
     edit.change(capacity, '"装备背包已满（999 格），请先整理装备"', '"装备背包已满（" + capacity + " 格），请先整理装备"')
-    edit.change('server/main.cjs', 'equipmentCapacity: 999,', "equipmentCapacity: require('./equipment-capacity.cjs').capacity,")
+    if mode == 'offline':
+        edit.change('server/main.cjs', 'equipmentCapacity: 999,', "equipmentCapacity: require('./equipment-capacity.cjs').capacity,")
 
 
 def select_contract(edit, independent):
@@ -275,8 +281,8 @@ def apply(work, version, modified):
     if modified:
         return
     select_combat(edit)
-    select_acquisition(edit)
-    select_activity(edit)
+    select_acquisition(edit, mode)
+    select_activity(edit, mode)
     select_contract(edit, independent)
     profile['ruleFlavor'] = 'base'
     if mode == 'online':
