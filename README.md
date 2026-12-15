@@ -2,9 +2,19 @@
 
 Use 64-bit Windows with Python 3.11+ and Node.js 22+. Work from the repository root or extract the complete source ZIP. For a release download, compare `Get-FileHash .\CYJHL-Source-*.zip -Algorithm SHA256` with the matching `.sha256` file. [Releases](https://github.com/4s0ng6/CYJHL_Rebulid/releases)
 
+## Online 2.8.3 (build 91)
+
+Endless Cycle shows the current floor and the next four. Picking up or changing equipment automatically recycles eligible spares for 20% of their price. Equipped, enhanced and marked items are preserved. Battle results include the proceeds in the silver total. The update also fixes encounter text, double chests and narrow-screen layouts. Standalone 0.9.0 remains on 2.8.2.
+
+### Applying the 2.8.2 to 2.8.3 source patch
+
+1. Start with a clean copy of [the 2.8.2 source kit](https://github.com/4s0ng6/CYJHL_Rebulid/releases/tag/v2.8.2-source). Keep your signing directory and local changes backed up. A fresh checkout of the 2.8.3 tag already includes the patch.
+2. Verify the patch ZIP against its SHA-256 file. Rename `versions/2.8.2` to `versions/2.8.3` and `build-2.8.2.cmd` to `build-2.8.3.cmd`.
+3. Extract the patch into the kit root next to `build.py`, replacing matching files. Run `build-2.8.3.cmd` to build the online APK and server ZIP together. Apply this patch only to source files.
+
 ## Changes in 2.8.2 and 0.9.0
 
-The online edition starts at **2.8.2 (build 90)**. Standalone **0.9.0 (build 67)** now uses the same gameplay and management code. It keeps the embedded server, local save directory and offline startup. Back up your saves before upgrading. Keep the same ruleset, application ID and signing directory for an in-place upgrade.
+Standalone **0.9.0 (build 67)** uses the gameplay and management code from online **2.8.2 (build 90)**. It keeps the embedded server, local save directory and offline startup. Back up your saves before upgrading. Keep the same ruleset, application ID and signing directory for an in-place upgrade.
 
 - **Endless Cycle (无尽轮回)** now previews guardians and combat moods on the map. Eight moods can upgrade matching treasures after a victory. New encounters include 访珍, 传功 and 淬炼.
 - Merchant stock and equipment recycling now take the best gear of each type into account. Floor 700 is a balancing target. Runs can continue beyond it.
@@ -18,13 +28,13 @@ Double-click the script for your edition and enter the ruleset, game display nam
 
 | Version | Windows build script | Output |
 | --- | --- | --- |
-| 2.8.2 (online) | [`build-2.8.2.cmd`](build-2.8.2.cmd) | APK and matching server ZIP |
+| 2.8.3 (online) | [`build-2.8.3.cmd`](build-2.8.3.cmd) | APK and matching server ZIP |
 | 0.9.0 (standalone) | [`build-0.9.0.cmd`](build-0.9.0.cmd) | APK with embedded server and game assets |
 
 Preview the online settings in PowerShell before downloading or building.
 
 ```powershell
-.\build-2.8.2.cmd --plan --rules base --server game.example.com
+.\build-2.8.3.cmd --plan --rules base --server game.example.com
 ```
 
 [node-license]: versions/0.9.0/android/licenses/NODE-LICENSE.txt
