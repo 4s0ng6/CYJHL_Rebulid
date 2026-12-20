@@ -2,9 +2,9 @@
 
 Use 64-bit Windows with Python 3.11+ and Node.js 22+. Work from the repository root or extract the complete source ZIP. For a release download, compare `Get-FileHash .\CYJHL-Source-*.zip -Algorithm SHA256` with the matching `.sha256` file. [Releases](https://github.com/4s0ng6/CYJHL_Rebulid/releases)
 
-## Online 2.9.1 (build 93)
+## Online 3.0.0 Build 1
 
-New characters start in the original creation screen and follow the tutorial. Existing characters keep their progress. Multiplayer speed follows the party leader and persists across realms. Administrators can configure reward codes, schedule tournaments, restore accounts, manage individual characters by realm and inspect full equipment names. This build also carries over fixes for quests, dungeons, beds and item rewards. The updated creation assets require a new APK and a matching server ZIP.
+The online source uses internal build 96. It updates Wuliang Tianji difficulty, shops, rewards, routes and score summaries. It also includes the Shengyuan Hell difficulty. A source build produces a matching APK and server ZIP for your deployment.
 
 ## Build
 
@@ -14,13 +14,13 @@ Double-click the script for your edition and enter the ruleset, game display nam
 
 | Version | Windows build script | Output |
 | --- | --- | --- |
-| 2.9.1 (online) | [`build-2.9.1.cmd`](build-2.9.1.cmd) | APK and matching server ZIP |
+| 3.0.0 (online) | [`build-3.0.0.cmd`](build-3.0.0.cmd) | APK and matching server ZIP |
 | 0.9.0 (standalone) | [`build-0.9.0.cmd`](build-0.9.0.cmd) | APK with embedded server and game assets |
 
 Preview the online settings in PowerShell before downloading or building.
 
 ```powershell
-.\build-2.9.1.cmd --plan --rules base --server game.example.com
+.\build-3.0.0.cmd --plan --rules base --server game.example.com
 ```
 
 [node-license]: versions/0.9.0/android/licenses/NODE-LICENSE.txt

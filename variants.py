@@ -20,6 +20,9 @@ SHARED_BASE_RULES = {
     'inner-fusion-combat', 'inner-fusion-copy', 'inner-fusion-effects',
     'inner-fusion-enhancements', 'inner-fusion-matches',
 }
+# Both online rule flavors load these encounter modules. They have no
+# counterparts in the standalone edition and do not install custom skills.
+ONLINE_BASE_RULES = {'rogue-books', 'rogue-npc', 'shengyuan-hell'}
 
 
 class SourceEdits:
@@ -269,7 +272,7 @@ def apply(work, version, modified):
     profile_name = 'client/content-profile.json'
     profile = json.loads(edit.read(profile_name))
     rules = profile['localRules']
-    independent = SHARED_BASE_RULES
+    independent = SHARED_BASE_RULES | (ONLINE_BASE_RULES if mode == 'online' else set())
     custom = CUSTOM_RULES | {'shadow-blades', 'overlord-blade', 'fire-blade'}
     expected = {f'rules/{name}.js' for name in custom | independent | {'gem-reflection'}}
     installed = {'rules/' + file.name for file in (root / 'client/rules').glob('*.js')}

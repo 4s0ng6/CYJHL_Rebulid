@@ -2,8 +2,9 @@
   "active": "0.9.0",
   "versions": [
     {
-      "version": "2.9.1",
-      "directory": "2.9.1",
+      "version": "3.0.0",
+      "versionBuild": 1,
+      "directory": "3.0.0",
       "mode": "online",
       "port": 8782,
       "client": "client",
@@ -11,8 +12,8 @@
       "android": "android",
       "data": "data",
       "privacyPolicyVersion": 2,
-      "sourceBuild": 93,
-      "serverBuild": 93
+      "sourceBuild": 96,
+      "serverBuild": 96
     },
     {
       "version": "0.9.0",
