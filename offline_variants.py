@@ -111,25 +111,6 @@ def select_combat(edit):
     edit.line('server/rebirth.cjs', "require('../client/rules/cycle-data.js').migrate(r);")
 
 
-def select_offline_starter(edit):
-    # The independent offline source line still includes a custom starter.
-    store = 'server/store.cjs'
-    edit.change(store, "const role=saved?structuredClone(saved):require('./test-profile.cjs').create(account,Math.max(0,...Object.keys(roles).map(Number))+1,initialRole());\n  if(!saved)role.serverID=serverID;",
-                """const role = saved ? structuredClone(saved) : initialRole();
-  if (!saved) {
-    role.roleID = Math.max(0, ...Object.keys(roles).map(Number)) + 1;
-    role.serverID = serverID;
-    role.baseValueAy[0] = account;
-    role.baseValueAy[1] = account.slice(0, 16);
-    role.skillGrasp = {skillGrasp:{}, knackBag:[]};
-  }""")
-    edit.change(store, "if(role.profile&&role.profile!==require('./test-profile.cjs').VERSION){require('./test-profile.cjs').configure(role);changed=adminChanged=true;}",
-                "if(role.profile || role.sevenSchoolRulesVersion) throw Error('此角色使用本服魔改规则，请使用配套版本打开原存档');")
-    edit.change('server/backup.cjs', '    const profile = require("./test-profile.cjs"),',
-                """    if(role.profile || role.sevenSchoolRulesVersion) throw Error('此备份使用本服魔改规则，原数据已保留');
-    const profile = require("./test-profile.cjs"),""")
-
-
 def select_acquisition(edit):
     knack = 'server/skill-knack-rules.cjs'
     edit.change(knack, 'const {tables: B, definitions}', 'const {tables: B}')
@@ -157,7 +138,6 @@ def select_acquisition(edit):
     store = 'server/store.cjs'
     edit.line(store, "['./seven-school-migration.cjs'")
     edit.line(store, "['../client/rules/cycle-data.js'")
-    select_offline_starter(edit)
     # The administrative true-essence item is a protocol display alias. Remove
     # the separately added inventory catalogue and overworld combat effects.
     edit.line('server/inventory.cjs', 'for(const [id,t]of Object.entries(B.rogue_item))')
@@ -195,7 +175,6 @@ def select_activity(edit):
     capacity = 'server/equipment-capacity.cjs'
     edit.change(capacity, 'const capacity = 999;', 'const capacity = Number(require("./config/constants.json")[60]);')
     edit.change(capacity, '"装备背包已满（999 格），请先整理装备"', '"装备背包已满（" + capacity + " 格），请先整理装备"')
-    edit.change('server/main.cjs', 'equipmentCapacity: 999,', "equipmentCapacity: require('./equipment-capacity.cjs').capacity,")
 
 
 def select_contract(edit, independent):

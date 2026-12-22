@@ -1,0 +1,11 @@
+{
+  "name": "maplebz-offline",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build:android": "python -B ../../build.py --version 1.0.0"
+  }
+}

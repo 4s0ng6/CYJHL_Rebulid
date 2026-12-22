@@ -6,6 +6,10 @@ Use 64-bit Windows with Python 3.11+ and Node.js 22+. Work from the repository r
 
 The online source uses internal build 101. It includes Shengyuan Hell v11, Wuliang shop and scoring fixes, and checks that preserve unclaimed mail and pending crystal refinements. A source build produces a matching APK and server ZIP for your deployment.
 
+## Standalone 1.0.0
+
+Standalone builds start at 69. The embedded server uses the 2.9.1 build 93 source baseline and saves data locally. Remote updates are disabled. Export a backup before upgrading and keep the same application ID and signing directory.
+
 ## Build
 
 Double-click the script for your edition and enter the ruleset, game display name, output filename and Android application ID. Builds and checksums go in `output/`. Run `python -B build.py --help` for command-line options.
@@ -15,7 +19,7 @@ Double-click the script for your edition and enter the ruleset, game display nam
 | Version | Windows build script | Output |
 | --- | --- | --- |
 | 3.0.1 (online) | [`build-3.0.1.cmd`](build-3.0.1.cmd) | APK and matching server ZIP |
-| 0.9.0 (standalone) | [`build-0.9.0.cmd`](build-0.9.0.cmd) | APK with embedded server and game assets |
+| 1.0.0 (standalone) | [`build-1.0.0.cmd`](build-1.0.0.cmd) | APK with embedded server and game assets |
 
 Preview the online settings in PowerShell before downloading or building.
 
@@ -23,8 +27,8 @@ Preview the online settings in PowerShell before downloading or building.
 .\build-3.0.1.cmd --plan --rules base --server game.example.com
 ```
 
-[node-license]: versions/0.9.0/android/licenses/NODE-LICENSE.txt
-[libcxx-license]: versions/0.9.0/android/licenses/LIBCXX-LICENSE.txt
+[node-license]: versions/1.0.0/android/licenses/NODE-LICENSE.txt
+[libcxx-license]: versions/1.0.0/android/licenses/LIBCXX-LICENSE.txt
 
 <!-- build-scripts:end -->
 

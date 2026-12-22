@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>武林大会 · 暴走英雄坛</title>
+  <link rel="stylesheet" href="/admin-theme.css">
+  <script defer src="/admin-assets/model.js"></script><script defer src="/admin-assets/ui.js"></script>
+  <script defer src="/admin-assets/tournament-plan.js"></script><script defer src="/admin-assets/tournament.js"></script>
+</head>
+<body data-page="tournament">
+<div id="navigation"></div><div class="page-shell"><header id="topbar"></header><main>
+  <div class="page-heading"><div><div class="eyebrow">江湖管理 / 全服</div><h1>武林大会</h1>
+    <p>全服淘汰赛。参赛者须在游戏内报名，并在每轮开赛前 5 分钟内入场。</p>
+  </div></div>
+  <p id="page-status" class="status section-gap" role="alert"></p>
+  <div id="page-content" hidden>
+    <section class="card">
+      <div class="row spread">
+        <div><h2>本届赛事</h2><p id="tournament-summary" class="help"></p></div>
+        <div class="row"><button id="toggle-tournament" class="secondary" hidden></button>
+          <button id="refresh-tournament" class="secondary">重新读取</button></div>
+      </div>
+      <p id="event-status" class="status section-gap" role="status"></p>
+    </section>
+    <div class="grid two-col section-gap" id="draw">
+      <section class="card">
+        <div class="card-header"><div><h2>1. 选择参赛角色</h2><p>相邻两人首轮对战，空位轮空。可按比赛顺序调整位置。</p></div>
+          <span class="badge" id="seed-count"></span></div>
+        <input type="search" id="player-search" placeholder="搜索区服、账号、角色或 ID" aria-label="搜索参赛角色">
+        <div class="row section-gap"><select id="players" aria-label="选择参赛角色"></select>
+          <button id="add-player" class="secondary">加入签表</button></div>
+        <div class="row spread section-gap"><button id="add-all" class="secondary small">加入全部候选</button>
+          <button id="clear-seeds" class="small secondary">清空名单</button></div>
+        <p id="seed-status" class="status section-gap" role="status"></p>
+        <ol id="seeds" class="seed-list"></ol>
+      </section>
+      <section class="card">
+        <div class="card-header"><div><h2>2. 设置报名和赛程</h2><p>按人数自动生成各轮时间，也可以逐轮调整。</p></div>
+          <span class="badge neutral">北京时间</span></div>
+        <div class="field-grid two">
+          <label class="field">报名开始<input id="signup-start" type="datetime-local" required></label>
+          <label class="field">报名结束<input id="signup-end" type="datetime-local" required></label>
+        </div>
+        <div class="row spread section-gap">
+          <button id="start-now" class="small secondary">从现在起报名 30 分钟</button>
+          <label class="check"><input id="automatic" type="checkbox" checked>自动排期</label>
+        </div>
+        <div id="timing" class="section-gap">
+          <div class="field-grid two">
+            <label class="field">每轮时长（分钟）<input type="number" min="1" max="1440" step="1" id="duration" value="15"></label>
+            <label class="field">赛前准备（分钟）<input type="number" min="5" max="1440" step="1" id="break" value="5"></label>
+          </div>
+          <p class="help">报名结束及每轮结束后，都留出这段时间供选手入场。</p>
+        </div>
+        <div id="rounds" class="section-gap" aria-live="polite"></div>
+        <div class="divider"></div>
+        <label class="check"><input id="enabled" type="checkbox" checked>生成后开放新一届赛事</label>
+        <p class="help section-gap">生成新签表会清空本届报名与结果。仅调整开放状态，请使用上方的本届赛事开关。</p>
+        <button id="save-tournament" class="section-gap">保存并生成签表</button>
+        <p id="tournament-status" class="status section-gap" role="status"></p>
+      </section>
+    </div>
+    <section class="card section-gap"><div class="card-header"><h2>当前签表与结果</h2></div><div id="matches" class="result-list"></div></section>
+  </div>
+</main></div></body></html>
