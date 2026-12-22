@@ -2,9 +2,9 @@
 
 Use 64-bit Windows with Python 3.11+ and Node.js 22+. Work from the repository root or extract the complete source ZIP. For a release download, compare `Get-FileHash .\CYJHL-Source-*.zip -Algorithm SHA256` with the matching `.sha256` file. [Releases](https://github.com/4s0ng6/CYJHL_Rebulid/releases)
 
-## Online 3.0.0 Build 1
+## Online 3.0.1
 
-The online source uses internal build 96. It updates Wuliang Tianji difficulty, shops, rewards, routes and score summaries. It also includes the Shengyuan Hell difficulty. A source build produces a matching APK and server ZIP for your deployment.
+The online source uses internal build 101. It includes Shengyuan Hell v11, Wuliang shop and scoring fixes, and checks that preserve unclaimed mail and pending crystal refinements. A source build produces a matching APK and server ZIP for your deployment.
 
 ## Build
 
@@ -14,13 +14,13 @@ Double-click the script for your edition and enter the ruleset, game display nam
 
 | Version | Windows build script | Output |
 | --- | --- | --- |
-| 3.0.0 (online) | [`build-3.0.0.cmd`](build-3.0.0.cmd) | APK and matching server ZIP |
+| 3.0.1 (online) | [`build-3.0.1.cmd`](build-3.0.1.cmd) | APK and matching server ZIP |
 | 0.9.0 (standalone) | [`build-0.9.0.cmd`](build-0.9.0.cmd) | APK with embedded server and game assets |
 
 Preview the online settings in PowerShell before downloading or building.
 
 ```powershell
-.\build-3.0.0.cmd --plan --rules base --server game.example.com
+.\build-3.0.1.cmd --plan --rules base --server game.example.com
 ```
 
 [node-license]: versions/0.9.0/android/licenses/NODE-LICENSE.txt
@@ -34,7 +34,9 @@ Use `--plan` to check your choices or `--check` to restore resources and validat
 
 **Online deployment.** Enter the domain or IP players will use, including the port if needed. The APK and server template use the same HTTPS address. Install a trusted TLS certificate for that address and set a unique administrator password on the server. Local demonstration credentials are for local use only. See [online deployment](readme/%E8%81%94%E6%9C%BA%E9%83%A8%E7%BD%B2.md) and [standalone installation](readme/%E5%8D%95%E6%9C%BA%E5%AE%89%E8%A3%85.md) (Chinese).
 
-**Rules.** Choose `local` for custom skill and artifact rules. Choose `base` for the original martial arts, skill insight and artifact settings. Both online builds use the original character creation flow with no pre-completed story. The standalone edition keeps its own starting rules. The two rulesets use separate saves.
+**Online rules.** `local` includes one switch for skill insight, combat changes and Shengyuan artifacts. `base` omits this patch. Both builds keep Inner Fusion, Endless Cycle and Shengyuan Hell. World experience caps at 10 billion. Potential and silver each cap at 1.5 billion. Both builds use the original character creation flow. Keep saves separate for each ruleset.
+
+The local build also includes 999 equipment slots, permanent inn access, bulk achievement claims, Wuliang treasures in the main world, solo and group practice dummies, and a shortcut for the Tianji lock puzzle. The base build uses 100 equipment slots and the original inn schedule. The standalone edition keeps its own rules.
 
 **Downloads and updates.** The first restore fetches most game resources from the official CDN and verifies their hashes. The kit includes missing or locally modified files in `resource-store/retained.zip`. To update an installation, keep its application ID and back up the signing directory printed after the build. It holds the Android signing key and, for online builds, the hot-update key. Keep that directory, server configuration and player data private.
 

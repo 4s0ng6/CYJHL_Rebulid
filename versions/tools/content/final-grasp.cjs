@@ -7,6 +7,7 @@ const version=manifest.versions.find(v=>v.mode==='online')?.version||Object.valu
 const arg=process.argv.indexOf('--version'),chosen=arg>=0?process.argv[arg+1]:version;
 if(!chosen||!/^[0-9]+\.[0-9]+\.[0-9]+$/.test(chosen))throw Error('Specify --version');
 const base=path.join(root,'versions',chosen),project=path.join(root,'projects/wuxue-grasp-design');
+if (fs.existsSync(path.join(base,'framework.json'))) require('../offline-framework.cjs')(chosen);
 const design=require(path.join(project,'design-data.cjs')),growth=require(path.join(project,'growth-data.cjs')),panel=require(path.join(project,'panel-plan.cjs'));
 const raw=require(path.join(base,'server/config/battle-config.json')).tables;
 const nativeText=require(path.join(base,'server/config/skills-extra.json')).text;

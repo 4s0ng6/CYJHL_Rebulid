@@ -145,7 +145,7 @@ function verify(root, ori, profile) {
       throw Error('Config checksum mismatch: ' + name);
   }
   const configs=loadConfigs(path.join(root,'server/config'));
-  features.validate(require(path.join(root,'server/content-features.cjs')),configs,configs);
+  features.validate(require(path.join(root,'server/content-features.cjs')),configs,configs,root);
   return true;
 }
 function renderHTML(html, oldProfile, nextProfile) {
@@ -200,7 +200,7 @@ async function capture(output, root, ori) {
   }
   const baseline=loadConfigs(path.join(root,'server/config'));
   validateConfigs(snapshot.configs, baseline);
-  features.validate(require(path.join(root,'server/content-features.cjs')),snapshot.configs,baseline);
+  features.validate(require(path.join(root,'server/content-features.cjs')),snapshot.configs,baseline,root);
   fs.mkdirSync(output, { recursive: false });
   for (const name of configNames) fs.writeFileSync(path.join(output, name), JSON.stringify(snapshot.configs[name]));
   fs.writeFileSync(path.join(output, 'snapshot.json'), JSON.stringify({schemaVersion:1,files:profile.files,configs:fingerprint(output)}, null, 2)+'\n');
@@ -208,11 +208,12 @@ async function capture(output, root, ori) {
 function stage(root, ori, snapshot, output) {
   const profile = discover(ori), prior = read(path.join(root, 'client/content-profile.json'));
   const rules=localRuleBytes(root,prior);
+  require(path.join(root,'server/content.cjs')).validate(prior);
   if (profile.files.engine.sha256 !== prior.files.engine.sha256) throw Error('Engine change rejected: keep the current Cocos engine');
   const candidate = loadConfigs(snapshot), baseline = loadConfigs(path.join(root, 'server/config'));
   validateConfigs(candidate, baseline);
   const featureRegistry=require(path.join(root,'server/content-features.cjs'));
-  features.validate(featureRegistry,candidate,baseline);
+  features.validate(featureRegistry,candidate,baseline,root);
   // A supplied capture must be bound to these exact original input bytes.
   const metadata = read(path.join(snapshot, 'snapshot.json'));
   if(metadata.schemaVersion!==1)throw Error('Unsupported content snapshot schema');
@@ -221,6 +222,7 @@ function stage(root, ori, snapshot, output) {
   // Local modules belong to the selected source line, never to an original
   // capture. Preserve them while validating their dependencies on new tables.
   if(prior.localRules)profile.localRules=structuredClone(prior.localRules);
+  if(prior.ruleFlavor)profile.ruleFlavor=prior.ruleFlavor;
   if (JSON.stringify(profile.configs) !== JSON.stringify(metadata.configs)) throw Error('Snapshot config checksum mismatch');
   const html = renderHTML(fs.readFileSync(path.join(root,'client/index.html'),'utf8'), prior, profile);
   const changes = delta(baseline,candidate);
@@ -241,6 +243,8 @@ function stage(root, ori, snapshot, output) {
   try {
     fs.mkdirSync(path.join(temporary,'server/config'), {recursive:true});
     fs.mkdirSync(path.join(temporary,'client'));
+    const ruleSet = path.join(root,'server/rule-set.json');
+    if (fs.existsSync(ruleSet)) fs.copyFileSync(ruleSet,path.join(temporary,'server/rule-set.json'));
     if(rules.length)fs.mkdirSync(path.join(temporary,'client/rules'));
     for(const [name,bytes] of rules)fs.writeFileSync(path.join(temporary,'client',name),bytes);
     for (const name of configNames) fs.copyFileSync(path.join(snapshot,name),path.join(temporary,'server/config',name));
@@ -281,6 +285,7 @@ async function main() {
   const entry=read(path.join(workspace,'versions/manifest.json')).versions.find(v=>v.version===version);
   if (!entry) throw Error('Specify --version explicitly');
   const root=path.join(workspace,'versions',entry.directory), ori=path.resolve(opts['--original-root']||path.join(workspace,'ori'));
+  if (entry.sourceLayout === 'framework' && fs.existsSync(path.join(root, 'framework.json'))) require('../offline-framework.cjs')(version);
   if(command==='check') return console.log(JSON.stringify({passed:verify(root,ori,read(path.join(root,'client/content-profile.json')))}));
   if (!opts['--out']) throw Error('Specify --out under this version android/build/');
   const output=outputPath(root,opts['--out']);
