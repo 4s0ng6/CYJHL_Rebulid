@@ -1,0 +1,55 @@
+
+fuweng.png
+size: 868,480
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+dice_biaopan
+  rotate: false
+  xy: 2, 2
+  size: 684, 473
+  orig: 685, 473
+  offset: 1, 0
+  index: -1
+dice_num
+  rotate: false
+  xy: 688, 300
+  size: 175, 175
+  orig: 175, 175
+  offset: 0, 0
+  index: -1
+wenhao111
+  rotate: false
+  xy: 688, 208
+  size: 42, 90
+  orig: 42, 153
+  offset: 0, 33
+  index: -1
+wenhao222
+  rotate: false
+  xy: 732, 164
+  size: 24, 50
+  orig: 42, 153
+  offset: 10, 103
+  index: -1
+wenhao333
+  rotate: false
+  xy: 688, 124
+  size: 42, 82
+  orig: 42, 153
+  offset: 0, 71
+  index: -1
+wenhao444
+  rotate: false
+  xy: 732, 216
+  size: 42, 82
+  orig: 42, 153
+  offset: 0, 1
+  index: -1
+wenhao555
+  rotate: false
+  xy: 688, 84
+  size: 42, 38
+  orig: 42, 153
+  offset: 0, 0
+  index: -1

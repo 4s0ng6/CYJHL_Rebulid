@@ -2,9 +2,11 @@
 
 Use 64-bit Windows with Python 3.11+ and Node.js 22+. Work from the repository root or extract the complete source ZIP. For a release download, compare `Get-FileHash .\CYJHL-Source-*.zip -Algorithm SHA256` with the matching `.sha256` file. [Releases](https://github.com/4s0ng6/CYJHL_Rebulid/releases)
 
-## Online 3.0.1
+## Online 3.0.2
 
-The online source uses internal build 101. It includes Shengyuan Hell v11, Wuliang shop and scoring fixes, and checks that preserve unclaimed mail and pending crystal refinements. A source build produces a matching APK and server ZIP for your deployment.
+Online build 102 includes the December 23 Taiwan content update, Yue Family Spear insights and three new Wuliang difficulty levels. Multiplayer battles now show individual hits and keep item counts, cooldowns and position changes in sync.
+
+This release changes the resources bundled in the APK. Distribute the new APK together with its matching server ZIP. Players upgrading from an earlier build should install the signed APK over the existing app. Keep the same application ID and signing keys.
 
 ## Standalone 1.0.0
 
@@ -18,13 +20,13 @@ Double-click the script for your edition and enter the ruleset, game display nam
 
 | Version | Windows build script | Output |
 | --- | --- | --- |
-| 3.0.1 (online) | [`build-3.0.1.cmd`](build-3.0.1.cmd) | APK and matching server ZIP |
+| 3.0.2 (online) | [`build-3.0.2.cmd`](build-3.0.2.cmd) | APK and matching server ZIP |
 | 1.0.0 (standalone) | [`build-1.0.0.cmd`](build-1.0.0.cmd) | APK with embedded server and game assets |
 
 Preview the online settings in PowerShell before downloading or building.
 
 ```powershell
-.\build-3.0.1.cmd --plan --rules base --server game.example.com
+.\build-3.0.2.cmd --plan --rules base --server game.example.com
 ```
 
 [node-license]: versions/1.0.0/android/licenses/NODE-LICENSE.txt

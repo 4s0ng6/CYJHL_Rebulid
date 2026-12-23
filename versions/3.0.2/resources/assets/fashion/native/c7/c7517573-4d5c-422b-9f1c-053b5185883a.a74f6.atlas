@@ -1,0 +1,139 @@
+
+skinfire2.png
+size: 432,1972
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+yanhua_b_00
+  rotate: false
+  xy: 240, 1533
+  size: 57, 61
+  orig: 240, 240
+  offset: 90, 106
+  index: -1
+yanhua_b_02
+  rotate: false
+  xy: 240, 1686
+  size: 116, 117
+  orig: 240, 240
+  offset: 60, 80
+  index: -1
+yanhua_b_03
+  rotate: false
+  xy: 240, 1805
+  size: 174, 164
+  orig: 240, 240
+  offset: 34, 52
+  index: -1
+yanhua_b_04
+  rotate: false
+  xy: 227, 475
+  size: 198, 187
+  orig: 240, 240
+  offset: 26, 42
+  index: -1
+yanhua_b_05
+  rotate: false
+  xy: 225, 897
+  size: 201, 195
+  orig: 240, 240
+  offset: 21, 34
+  index: -1
+yanhua_b_06
+  rotate: true
+  xy: 224, 664
+  size: 208, 206
+  orig: 240, 240
+  offset: 18, 27
+  index: -1
+yanhua_b_08
+  rotate: false
+  xy: 2, 11
+  size: 216, 215
+  orig: 240, 240
+  offset: 13, 21
+  index: -1
+yanhua_b_09
+  rotate: false
+  xy: 2, 654
+  size: 220, 218
+  orig: 240, 240
+  offset: 10, 20
+  index: -1
+yanhua_b_10
+  rotate: false
+  xy: 2, 1094
+  size: 224, 218
+  orig: 240, 240
+  offset: 9, 21
+  index: -1
+yanhua_b_11
+  rotate: false
+  xy: 2, 1314
+  size: 228, 217
+  orig: 240, 240
+  offset: 8, 22
+  index: -1
+yanhua_b_12
+  rotate: false
+  xy: 2, 1533
+  size: 236, 215
+  orig: 240, 240
+  offset: 4, 24
+  index: -1
+yanhua_b_14
+  rotate: false
+  xy: 2, 1750
+  size: 236, 219
+  orig: 240, 240
+  offset: 4, 19
+  index: -1
+yanhua_b_15
+  rotate: true
+  xy: 2, 874
+  size: 218, 221
+  orig: 240, 240
+  offset: 6, 14
+  index: -1
+yanhua_b_16
+  rotate: true
+  xy: 2, 439
+  size: 213, 223
+  orig: 240, 240
+  offset: 8, 12
+  index: -1
+yanhua_b_17
+  rotate: true
+  xy: 2, 228
+  size: 209, 223
+  orig: 240, 240
+  offset: 10, 10
+  index: -1
+yanhua_b_18
+  rotate: false
+  xy: 220, 2
+  size: 203, 224
+  orig: 240, 240
+  offset: 14, 9
+  index: -1
+yanhua_b_19
+  rotate: false
+  xy: 228, 1104
+  size: 161, 208
+  orig: 240, 240
+  offset: 46, 10
+  index: -1
+yanhua_b_20
+  rotate: false
+  xy: 227, 247
+  size: 158, 226
+  orig: 240, 240
+  offset: 47, 10
+  index: -1
+yanhua_b_21
+  rotate: false
+  xy: 232, 1327
+  size: 155, 204
+  orig: 240, 240
+  offset: 48, 11
+  index: -1

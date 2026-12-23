@@ -1,0 +1,76 @@
+
+Qyyhljian.png
+size: 492,340
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+Diggingkuangshi_ksglow_00
+  rotate: false
+  xy: 249, 11
+  size: 77, 77
+  orig: 180, 180
+  offset: 50, 55
+  index: -1
+Diggingkuangshi_ksglow_01
+  rotate: false
+  xy: 366, 0
+  size: 94, 93
+  orig: 180, 180
+  offset: 42, 47
+  index: -1
+Diggingkuangshi_ksglow_02
+  rotate: false
+  xy: 366, 95
+  size: 105, 105
+  orig: 180, 180
+  offset: 36, 41
+  index: -1
+Diggingkuangshi_ksglow_03
+  rotate: true
+  xy: 249, 90
+  size: 113, 115
+  orig: 180, 180
+  offset: 32, 36
+  index: -1
+Diggingkuangshi_ksglow_04
+  rotate: false
+  xy: 128, 82
+  size: 119, 122
+  orig: 180, 180
+  offset: 28, 32
+  index: -1
+Diggingkuangshi_ksglow_05
+  rotate: false
+  xy: 0, 78
+  size: 126, 126
+  orig: 180, 180
+  offset: 24, 30
+  index: -1
+Diggingkuangshi_ksglow_06
+  rotate: false
+  xy: 0, 206
+  size: 131, 132
+  orig: 180, 180
+  offset: 22, 27
+  index: -1
+Diggingkuangshi_ksglow_07
+  rotate: true
+  xy: 266, 205
+  size: 133, 130
+  orig: 180, 180
+  offset: 23, 28
+  index: -1
+Diggingkuangshi_ksglow_08
+  rotate: false
+  xy: 133, 206
+  size: 131, 132
+  orig: 180, 180
+  offset: 26, 27
+  index: -1
+Diggingkuangshi_ksglow_09
+  rotate: false
+  xy: 398, 202
+  size: 94, 136
+  orig: 180, 180
+  offset: 53, 25
+  index: -1

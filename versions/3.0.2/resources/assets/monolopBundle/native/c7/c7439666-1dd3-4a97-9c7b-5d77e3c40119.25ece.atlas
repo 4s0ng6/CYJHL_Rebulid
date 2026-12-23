@@ -1,0 +1,27 @@
+
+dituguan_tagx.png
+size: 180,48
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+dituguan_1
+  rotate: false
+  xy: 2, 2
+  size: 55, 43
+  orig: 55, 43
+  offset: 0, 0
+  index: -1
+dituguan_2
+  rotate: true
+  xy: 126, 2
+  size: 43, 52
+  orig: 43, 52
+  offset: 0, 0
+  index: -1
+dituguan_3
+  rotate: true
+  xy: 59, 13
+  size: 32, 65
+  orig: 32, 65
+  offset: 0, 0
+  index: -1

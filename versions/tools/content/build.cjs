@@ -133,8 +133,26 @@ function localRuleBytes(root, profile) {
     return [name,bytes];
   });
 }
+// Server releases run without the APK assets. Check the full version-owned
+// inventory in the source tree before staging or packaging.
+function verifyHotfix(root, profile) {
+  const h=profile.hotfix, folder=path.join(root,'resources');
+  const manifest=path.join(folder,'hotfix.json');
+  if (!h && !fs.existsSync(manifest)) return;
+  const bytes=fs.readFileSync(manifest), inventory=JSON.parse(bytes);
+  if (sha256(bytes)!==h?.resourcesSha256 || inventory.schemaVersion!==1 ||
+      ['channel','date','version','projectSha256'].some(key=>h[key]!==inventory[key]) ||
+      !Object.keys(inventory.files||{}).length) throw Error('Original hotfix manifest mismatch');
+  for (const [name,entry] of Object.entries(inventory.files)) {
+    if (!/^assets\/[\w-]+\/(?:config\.[a-f0-9]{5}\.json|(?:import|native)\/[0-9a-z]{2}\/[\w-]+\.[a-f0-9]{5}\.(?:json|png|atlas|mbin))$/.test(name))
+      throw Error('Invalid hotfix resource path: '+name);
+    const data=fs.readFileSync(path.join(folder,name));
+    if(data.length!==entry.bytes || sha256(data)!==entry.sha256)throw Error('Original hotfix resource mismatch: '+name);
+  }
+}
 function verify(root, ori, profile) {
   require(path.join(root, 'server/content.cjs')).validate(profile);
+  verifyHotfix(root,profile);
   localRuleBytes(root,profile);
   for (const [key, entry] of Object.entries(profile.files)) {
     if (sha256(fs.readFileSync(path.join(ori, entry.base, entry.path))) !== entry.sha256)
@@ -209,6 +227,8 @@ function stage(root, ori, snapshot, output) {
   const profile = discover(ori), prior = read(path.join(root, 'client/content-profile.json'));
   const rules=localRuleBytes(root,prior);
   require(path.join(root,'server/content.cjs')).validate(prior);
+  verifyHotfix(root,prior);
+  if(prior.hotfix)profile.hotfix=structuredClone(prior.hotfix);
   if (profile.files.engine.sha256 !== prior.files.engine.sha256) throw Error('Engine change rejected: keep the current Cocos engine');
   const candidate = loadConfigs(snapshot), baseline = loadConfigs(path.join(root, 'server/config'));
   validateConfigs(candidate, baseline);
