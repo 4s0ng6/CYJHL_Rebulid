@@ -69,7 +69,11 @@ function animations(g, records) {
       });
       const feat = B.feat[b.featID];
       if (feat.NoHurt && !targets.length) {
-        const ally = b.allyStatus, recipient = ally?.bID ?? b.performer;
+        // A debuff can have no damage row (e.g. item 9004). Keep its
+        // selected rival, while ally protection carries an explicit snapshot.
+        const ally = b.allyStatus;
+        const recipient = ally?.bID ??
+          (feat.Target === 2 && feat.MTargetType === 1 ? b.target : null) ?? b.performer;
         if (ally) ef.push(...effects(ally));
         targets.push([key(recipient),[2,0],0,null,status(ally || endStatus,recipient),status(endStatus,b.performer),0,0,0]);
       }
