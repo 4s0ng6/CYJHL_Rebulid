@@ -66,7 +66,7 @@ function releaseExpired(g){
   return true;
 }
 function targetFor(g,targetID,retarget=true){
-  const chosen=g.enemies[String(targetID)];
+  const chosen=Object.hasOwn(g.enemies,targetID) && g.enemies[targetID];
   if(chosen&&!chosen.friendly&&(!retarget||living(chosen.entity)))return chosen;
   // Avoid optional regenerating guards and vines already held at 1% by Ef202.
   const available=Object.values(g.enemies).filter(n=>!n.friendly&&living(n.entity));
@@ -85,7 +85,6 @@ function run(g,commands,adapt,items,key){
  items.push(...adapt(bs,target));
  const meta={r:g.round-1,scene:[],dotInfos:[],eventInfos:[]};
  if(extra?.move)items.push([10,meta,[],key,[extra.move],[]]);
- if(extra?.medicine){const[a,b,item,hp,limit,mp]=extra.medicine;items.push([3,meta,[],a,b,item,hp,limit,[],mp]);}
  return true;
 }
 module.exports={participants,waiting,readyActors,partnerLocked,enqueue,duration,stop,reset,start,releaseExpired,targetFor,run};

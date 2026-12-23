@@ -68,6 +68,72 @@ function pass(bs) {
   bs.turnEnds();
 }
 
+function allowedItem(g, item) {
+  const formation = B.fightarray[g.formationId];
+  return (!item.fightlimit.length || item.fightlimit.includes(g.formationId)) &&
+    (!formation.item.length || formation.item.includes(item.ID)) &&
+    !(g.shengyuanHell && item.ID === 8067);
+}
+
+// MPBattleUIBase.processUsedItem spends the formation quota for everyone.
+// Each new formation has its own quota. A roster refresh keeps the balance.
+function medicineLimits(formationID) {
+  const limits = {};
+  for (const entry of B.fightarray[formationID].ItemNum.split('|')) {
+    if (!entry || entry === '0') continue;
+    const [id, amount] = entry.split(',').map(Number);
+    limits[id] = amount;
+  }
+  return limits;
+}
+
+// MpMgrBase reads ivSks before it builds the actors. BuffSet alone misses
+// both thrown items (24) and recovery items with an attached skill (33).
+// Use the formation's public item table, never the contents of a player's bag.
+const skillItems = Object.values(T.item).filter(item =>
+  item.Type === 2 && (item.Effect === 24 || item.Effect === 33));
+function medicineSkills(g) {
+  const ids = new Set();
+  for (const item of skillItems) {
+    if (!allowedItem(g, item)) continue;
+    if (item.Effect === 24) ids.add(item.Data1);
+    else for (let i = 1; Object.hasOwn(item, 'Property' + i); i++)
+      if (item['Property' + i] === 5) ids.add(item['Data' + i]);
+  }
+  return [...ids];
+}
+
+function medicineTarget(g, player, item, id) {
+  // The UI keeps the selected enemy when opening either medicine picker.
+  if (!id || id === '0' || (Object.hasOwn(g.enemies, id) && !g.enemies[id].friendly)) return player;
+  if (!Object.hasOwn(g.players, id) || g.escaped.has(String(id))) return null;
+  const ally = g.players[id];
+  if (ally !== player && [24, 33].includes(item.Effect)) return null;
+  return !ally.isDead && ally.hp.remaining > 0 ? ally : null;
+}
+
+function validateMedicine(g, player, p, temporary) {
+  const id = Number(p.itemID), item = T.item[id], role = store.get();
+  const count = temporary ? role.towerRun?.items?.[id] : role.itemObj[id];
+  if (!item || item.Type !== 2 || !Number.isSafeInteger(count) || count < 1)
+    return temporary ? "本场无法使用该临时塔物品" : "背包中没有该药品";
+  if (player.getItemCD(id) > 0) return "药品尚在冷却中";
+  if (!allowedItem(g, item) || player.notUsePotion() || player.hasEffectType(238))
+    return "本场战斗无法使用该物品";
+  const limit = g.itemLimits?.[id];
+  if (limit != null) {
+    const reserved = Object.entries(g.pendingCommands || {}).filter(([owner, input]) =>
+      owner !== String(store.roleID()) && !g.acted.has(owner) &&
+      Number(input.action) === 2 && Number(input.itemID) === id).length;
+    if (reserved >= limit) return "本场队伍可用次数已用完或已有队友选择";
+  }
+  if (item.Effect === 80) return "当前多人战斗不支持该复活药";
+  if (![2, 3, 6, 23, 24, 25, 33].includes(item.Effect))
+    return "该物品需要在战斗外使用";
+  if (!medicineTarget(g, player, item, p.targetID)) return "请选择有效的用药目标";
+  return null;
+}
+
 function validate(g, player, p, action, skillID) {
   if (![1, 2, 3, 4, 5, 7, 8, 10, 22].includes(action)) return "群战行动无效";
   if (action === 1) {
@@ -81,33 +147,16 @@ function validate(g, player, p, action, skillID) {
     )
       return "技能条件、内力或冷却不满足";
   }
-  if (action === 2) {
-    const id = Number(p.itemID),
-      item = T.item[id],
-      r = store.get();
-    if (!item || item.Type !== 2 || !(r.itemObj[id] > 0))
-      return "背包中没有该药品";
-    if (player.getItemCD(id) > 0) return "药品尚在冷却中";
-    const f = B.fightarray[g.formationId];
-    if (
-      (item.fightlimit.length && !item.fightlimit.includes(g.formationId)) ||
-      (f.item.length && !f.item.includes(id)) ||
-      (g.shengyuanHell && id === 8067)
-    )
-      return "本场战斗无法使用该物品";
-    if (![2, 3, 6, 23, 24, 25, 33].includes(item.Effect))
-      return "该物品需要在战斗外使用";
-    if (p.targetID && !g.players[p.targetID]) return "请选择我方角色";
-  }
+  if (action === 2) return validateMedicine(g, player, p,
+    g.towerBattle && B.lh_temporary[Number(p.itemID)]);
+  if (action === 3 && (player.notBeginBreathe() || player.hasEffectType(238)))
+    return "当前状态无法吸气";
   if (action === 10) {
-    const xy = String(p.position || "")
-      .split("|")
-      .map(Number);
-    if (
-      xy.length !== 2 ||
-      xy.some((n) => !Number.isInteger(n) || n < 0 || n > 3)
-    )
+    if (player.hasEffectType(222)) return "当前状态无法移动";
+    if (typeof p.position !== "string" || !/^[0-3]\|[0-3]$/.test(p.position) ||
+        p.position === g.positions[store.roleID()].join("|"))
       return "移动位置无效";
+    const xy = p.position.split("|").map(Number);
     if (
       require('./group-positions.cjs').occupied(g,1,String(store.roleID()),true).some(pos=>pos[0]===xy[0]&&pos[1]===xy[1])
     )
@@ -131,7 +180,7 @@ function act(g, bs, player, p, action, skillID) {
     if(player.turn===before&&!bs.over)pass(bs);
     return result;
   }
-  if (action === 3) return bs.breathe(player.battleID);
+  if (action === 3) return validate(g, player, p, action) ? pass(bs) : bs.breathe(player.battleID);
   if (action === 4) return player.action();
   if (action === 5) {
     player.hp.remaining = 0;
@@ -139,18 +188,13 @@ function act(g, bs, player, p, action, skillID) {
     return pass(bs);
   }
   if (action === 2) {
-    const itemID = Number(p.itemID),
-      recipient = g.players[p.targetID] || player;
-    if (g.teamEncounter) {
-      // A queued item may have disappeared while waiting for the party.
-      const count = store.get().itemObj[itemID];
-      if (!Number.isSafeInteger(count) || count < 1) return pass(bs);
-    }
-    if (g.shengyuanHell && itemID === 8067) return pass(bs);
-    if (recipient === player || [24, 33].includes(T.item[itemID].Effect)) {
+    // Recheck stock, control effects and the recipient after earlier actors.
+    if (validate(g, player, p, action)) return pass(bs);
+    const itemID = Number(p.itemID), item = T.item[itemID],
+      recipient = medicineTarget(g, player, item, p.targetID);
+    if (recipient === player) {
       bs.usePotion(player.battleID, itemID);
     } else {
-      const item = T.item[itemID];
       switch (item.Effect) {
         case 2:
           recipient.heal(item.Data1, true);
@@ -174,24 +218,18 @@ function act(g, bs, player, p, action, skillID) {
           break;
       }
       player.add2ItemCD(itemID);
+      // Match BattleSystem.usePotion's snapshot before turn-end effects.
+      bs.actions.push({type: 2, bID: player.battleID, recipient: recipient.battleID,
+        itemid: itemID, pstatus: original.originalRequire("BattleInfoRecorder")
+          .getStatus(player, recipient)});
       pass(bs);
     }
-    // The shared round persists medicine with all participants' vitals.
-    // A separate write here could interrupt the turn after the heal.
-    if (g.teamEncounter) (g.pendingMedicine ||= {})[store.roleID()] = itemID;
-    else store.update(r => { r.itemObj[itemID]--; });
-    return {
-      medicine: [
-        String(player.battleID),
-        String(recipient.battleID),
-        itemID,
-        recipient.hp.remaining,
-        recipient.hp.limit,
-        recipient.mp.remaining,
-      ],
-    };
+    if (g.itemLimits?.[itemID] != null) g.itemLimits[itemID]--;
+    (g.pendingMedicine ||= {})[store.roleID()] = itemID;
+    return;
   }
   if (action === 10) {
+    if (validate(g, player, p, action)) return pass(bs);
     const xy = String(p.position).split("|").map(Number);
     g.positions[store.roleID()] = xy;
     pass(bs);
@@ -200,4 +238,4 @@ function act(g, bs, player, p, action, skillID) {
   pass(bs); // Skip advances the turn without making an attack.
 }
 
-module.exports = { prepare, pass, validate, act, mpAvailable };
+module.exports = { prepare, pass, validate, act, mpAvailable, medicineSkills, medicineLimits };

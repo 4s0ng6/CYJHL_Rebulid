@@ -18,6 +18,7 @@
   requiredCapabilities.push('secret-orders-v1', 'group-speed-v1', 'birth-purchase-v1');
   requiredCapabilities.push('shengyuan-hell-v11', 'group-protection-v1');
   requiredCapabilities.push('group-preparation-v1');
+  requiredCapabilities.push('group-medicine-v1', 'group-hit-segments-v1');
   function canonical(profile) {
     if (profile?.schemaVersion !== 1 || profile.engine !== 'cocos2d-js' ||
         !profile.files || !profile.configs) throw Error('游戏内容清单格式无效');

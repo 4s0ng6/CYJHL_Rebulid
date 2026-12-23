@@ -144,6 +144,8 @@ function panelAppearance(id, entity) {
 }
 function phase(g, formationId, roster) {
   const previous = g.enemies;
+  if (!roster || g.formationId !== formationId || !g.itemLimits)
+    g.itemLimits = require('./group-actions.cjs').medicineLimits(formationId);
   g.formationId = formationId;
   g.stage = (g.stage || 0) + 1;
   g.enemies = {};
@@ -337,6 +339,9 @@ function formation(g) {
       objMap[own][own][companion.key] = data;
     }
   }
+  // One render-only entry preloads the shared medicine effects for both teams.
+  const first = Object.keys(g.players)[0];
+  if (first) objMap[own][own][first][5].ivSks = require('./group-actions.cjs').medicineSkills(g);
   for (const n of Object.values(g.enemies))
     // Original setup() reads only [1][1] and [2][2] for type 2/3 formations.
     // Friendly NPCs share the player's group; row[8] still selects NpcActor.
@@ -397,6 +402,7 @@ function state(g, after = g.seq) {
     preparing: !g.started,
     roundPreparing: preparing,
     readyActors: preparing?queue.readyActors(g):[],
+    itemLimits: {...g.itemLimits},
     roundDeadline:preparing?g.roundDeadline||0:0,
     roundRemainingMs:preparing?(g.roundDeadline?Math.max(0,g.roundDeadline-Date.now()):queue.duration(g)):0,
     leaderID:g.leaderID,
@@ -406,7 +412,9 @@ function state(g, after = g.seq) {
     canAct: !g.started||gameOver||g.transition?[]:queue.participants(g).filter(
       id=>g.teamEncounter?preparing&&!g.pendingCommands[id]:id===require("./group-status.cjs").nextPlayer(g)),
     escaped: [...g.escaped],
-    ...(g.towerBattle?{reviveCount,reviveCost,canRevive}:{}),
+    ...(g.towerBattle?{reviveCount,reviveCost,canRevive,
+      towerItems:Object.fromEntries(Object.entries(towerRun?.items || {}).filter(([id,count]) =>
+        B.lh_temporary[id] && B.item[id]?.Type===2 && Number.isSafeInteger(count) && count>=0))}:{}),
     gameOver,
     winID: won(g) ? 2 : 1,
     roleArr: Object.entries(g.players).map(([id, p]) => [
@@ -436,6 +444,7 @@ function state(g, after = g.seq) {
           isPartner: { [id]: g.partners[id]?.partnerId || 0 },
           summomState: { [id]: g.partners[id]?.active ? 1 : 0 },
           partnerLocked:queue.partnerLocked(g,g.partners[id]),
+          itemCds: {...p.itemCds},
           emotion: p.emotion.remaining,
           uiEffIds: [],
         },
@@ -454,7 +463,7 @@ function persistVitals(g, onlyIfOver = false) {
   const ended = gameOver && !canRevive;
   if(g.training){
     for(const [id,vitals]of Object.entries(g.initialVitals))if(ended||g.escaped.has(id))(g.restoredVitals||={})[id]=vitals;
-    return;
+    if(!g.pendingMedicine)return;
   }
   const ids=Object.keys(g.players).filter(id=>!g.settledPlayers?.has(id)),restored={},settled=[];
   if(!ids.length)return;
@@ -471,10 +480,13 @@ function persistVitals(g, onlyIfOver = false) {
         const player=g.players[id],r=roles[id],finished=ended||g.escaped.has(id);
         const medicine=g.pendingMedicine?.[id];
         if(medicine){
-          const count=r.itemObj[medicine];
+          const bag=g.towerBattle&&B.lh_temporary[medicine]?r.towerRun?.items:r.itemObj;
+          const count=bag?.[medicine];
           if(!Number.isSafeInteger(count)||count<1)throw Error('背包中没有该药品');
-          r.itemObj[medicine]=count-1;
+          bag[medicine]=count-1;
         }
+        // Training spends items, but never writes the practice HP or MP.
+        if(g.training)continue;
         const b = r.baseValueAy;
         if(finished && (hellVictory && !g.escaped.has(id) ? hell.restoreVictory(r) :
           require('../consumables.cjs').restoreAfterBattle(r,g.towerBattle))) {
@@ -493,31 +505,6 @@ function persistVitals(g, onlyIfOver = false) {
   for(const id of settled)g.settledPlayers.add(id);
   delete g.pendingMedicine;
   delete g.vitalsPending;
-}
-function towerTemporaryItem(g,player,p){
-  const itemID=Number(p.itemID),item=T.item[itemID],temporary=towerState.B.lh_temporary[itemID],run=store.get().towerRun;
-  if(!temporary||!(run?.items?.[itemID]>0))return null;
-  if(!item||item.Type!==2||player.getItemCD(itemID)>0)return '本场无法使用该临时塔物品';
-  const allowed=[2,3,6,23,24,25,33],formation=B.fightarray[g.formationId];
-  if(!allowed.includes(item.Effect)||(item.fightlimit?.length&&!item.fightlimit.includes(g.formationId))||(formation?.item?.length&&!formation.item.includes(itemID)))return '本场战斗无法使用该物品';
-  if(p.targetID&&!g.players[p.targetID])return '请选择我方角色';
-  return {itemID,item};
-}
-function useTowerTemporaryItem(g,bs,player,p,temporary){
-  const {itemID,item}=temporary,recipient=g.players[p.targetID]||player,commands=require('./group-actions.cjs');
-  if(recipient===player||[24,33].includes(item.Effect))bs.usePotion(player.battleID,itemID);
-  else{
-    switch(item.Effect){
-      case 2:recipient.heal(item.Data1,true);break;
-      case 3:recipient.recoverMp(item.Data1,true);break;
-      case 6:recipient.hp.limit=Math.min(recipient.hp.finalValue,recipient.hp.limit+item.Data1);break;
-      case 23:recipient.hp.init();recipient.mp.init();break;
-      case 25:recipient.heal(item.Data1,true);recipient.recoverMp(item.Data2,true);break;
-    }
-    player.add2ItemCD(itemID);commands.pass(bs);
-  }
-  store.update(r=>{r.towerRun.items[itemID]--;});
-  return {medicine:[String(player.battleID),String(recipient.battleID),itemID,recipient.hp.remaining,recipient.hp.limit,recipient.mp.remaining]};
 }
 // The first client to finish its animation can advance the room while a
 // slower client is still fetching the preceding attack. Keep the final board
@@ -1015,11 +1002,8 @@ function dispatch(method, p) {
   )
     return fail("当前角色无法继续行动");
 
-  const commands = require("./group-actions.cjs"),temporary=action===2&&g.towerBattle?towerTemporaryItem(g,player,p):null;
-  const temporaryTowerItem=action===2&&g.towerBattle&&towerState.B.lh_temporary[Number(p.itemID)];
-  const invalid = temporaryTowerItem
-    ? typeof temporary==='string'?temporary:temporary?'':'本场无法使用该临时塔物品'
-    : commands.validate(g, player, p, action, skillID);
+  const commands = require("./group-actions.cjs");
+  const invalid = commands.validate(g, player, p, action, skillID);
   if (invalid) return fail(invalid);
   if (action === 8) {
     g.seenStage.add(String(store.roleID()));
@@ -1067,7 +1051,7 @@ function dispatch(method, p) {
   require("../original.cjs").originalRequire("Flags").recordEnabled = true;
   commands.prepare(bs, player, npc, g);
   const actionRound = g.round;
-  const extra = temporary?useTowerTemporaryItem(g,bs,player,p,temporary):commands.act(g, bs, player, p, action, skillID);
+  const extra = commands.act(g, bs, player, p, action, skillID);
   require("./group-status.cjs").notifyDeaths(g);
   g.actions[store.roleID()] = seq;
   g.seq++;
@@ -1080,10 +1064,6 @@ function dispatch(method, p) {
   if (retired.length) items.push([7, meta, [], retired]);
   if (extra?.move)
     items.unshift([10, meta, [], String(player.battleID), [extra.move], []]);
-  if (extra?.medicine) {
-    const [actor, recipient, item, hp, limit, mp] = extra.medicine;
-    items.unshift([3, meta, [], actor, recipient, item, hp, limit, [], mp]);
-  }
   require("./group-phases.cjs").check(g);
   require("./group-round.cjs")(g, commands, adapt, items);
   require("./group-phases.cjs").check(g);
@@ -1096,4 +1076,18 @@ function dispatch(method, p) {
   finishVictory(team,g);
   return { eRet: 1, battleData: state(g, Number(p.after) || 0) };
 }
-module.exports = { leaveBattle, rpc:(...args)=>store.withGlobal(()=>rpc(...args)) };
+function respond(...args) {
+  const result = rpc(...args);
+  // A teammate's request or the deadline may have committed this turn.
+  // The normal request-local inventory diff then misses the user's potion.
+  // Re-publish only their own consumed IDs, outside the shared battle state.
+  for (const item of result?.battleData?.arr?.dArr || []) {
+    const id = item[5];
+    if ((item[0] !== 1 && item[0] !== 3) || item[3] !== String(store.roleID()) || !id) continue;
+    const role = store.get();
+    if (result.battleData.towerItems && B.lh_temporary[id]) continue;
+    ((result.note ||= {}).ivch ||= {})[id] = role.itemObj[id] || 0;
+  }
+  return result;
+}
+module.exports = { leaveBattle, rpc:(...args)=>store.withGlobal(()=>respond(...args)) };

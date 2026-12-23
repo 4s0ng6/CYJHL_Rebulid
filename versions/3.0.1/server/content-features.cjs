@@ -81,6 +81,8 @@ module.exports = {schemaVersion:1, checkImplementation:true, features:{
       'test/group-preparation.cjs','test/group-dialogue.cjs','test/group-preparation-browser.cjs',
       'test/realms-dungeon.cjs','test/team-through.cjs','test/shengyuan-hell.cjs','test/shengyuan-hell-browser.cjs',
       'test/group-protection.cjs','test/group-dragon-browser.cjs','test/group-cast-animation.cjs','test/group-defense.cjs','test/content-pairing.cjs',
+      'test/group-multihit.cjs','test/group-effect-audit.cjs','test/group-effect-browser.cjs','test/group-cut-browser.cjs',
+      'test/group-medicine.cjs','test/group-medicine-browser.cjs','test/group-controls-browser.cjs','test/tower-group-browser.cjs',
       'test/group-animation-browser.cjs','test/realm-dungeon-http.cjs','test/battle-revisions.cjs'],
     modules:['server/martial-evaluation.cjs',
       'server/group-actions.cjs','server/group-ai.cjs','server/group-battle.cjs','server/group-engine.cjs',
@@ -91,26 +93,31 @@ module.exports = {schemaVersion:1, checkImplementation:true, features:{
       'server/battle/group-queue.cjs','server/battle/group-deadline.cjs','server/battle/group-round.cjs','server/battle/group-phases.cjs','server/battle/group-rooms.cjs',
       'server/battle/group-status.cjs','server/battle/group-victory.cjs','server/websocket.cjs',
       'server/battle/group-actions.cjs','server/battle/group-cast.cjs','server/battle/group-records.cjs',
-      'server/battle/group-protection.cjs','client/app/features/group-cast-animation.js','client/systems/content-contract.js',
+      'server/battle/group-protection.cjs','client/app/features/group-cast-animation.js','client/app/features/actors.js','client/systems/content-contract.js',
       'client/app/features/group-battle.js','client/app/features/group-ready.js','client/app/features/group-dialogue.js','client/app/features/group-result.js'],
     tables:[raw('elite_npc','npc',[13032]),raw('fightarray','array_a',[1104]),values('constants.json',[130,131]),raw('elite_npc','alone roll need_leader fuben map'),raw('npc','NpcName plotAI fightarray'),
       raw('copyconstant','id type item sigh'),view('systems.json','copyconstant','id type item'),
       raw('screenmistake','id tips',[10056,10170,10172,10173,10176,10188,10196]),view('skills-extra.json','text'),
       raw('Friend','id type content'),
-      raw('fightarray','id time array_a afterfight'),raw('skill','ID summon Summoned'),
+      raw('fightarray','id time array_a afterfight item ItemNum'),raw('skill','ID summon Summoned'),
       raw('showai','id type battletype dialogetype condition interval data multidata dead limit bubble shake zhenping'),
       view('tables.json','protoidmap'),
-      raw('skill','ID Type',[1057,1337,1405,1993,1994,2744,2746]),
-      raw('feat','ID NoHurt Target MTargetType Move ActId MoveEffect EffectID AttNum Buff1ID',
-        [105701,133701,140501,199301,199401,274401,274601,274601001]),
+      raw('skill','ID Name Type Type1 ID1 ID2 ID3 ID4 ID5 ID6 ID7 ID8 ID9 ID10',
+        [1041,1043,1044,1057,1137,1272,1337,1405,1410,1483,1993,1994,2085,2176,2744,2746]),
+      raw('feat','ID NoHurt Target MTargetType Move ActId MoveEffect EffectID AttNum AtkAct AtkEffect MEffectLv Buff1ID',
+        [104101,104301,104401,105701,113701,127201,133701,140501,140501001,141001,148301,
+         199301,199401,208501,217601,274401,274601,274601001]),
       raw('buff','BuffID Effect DataN',[2286,2287,2392,2412,3392]),
-      raw('skillskin','id skill oldact_multi newact_multi',[38]),
-      raw('settlement','id player1 boss type pox parameter'),raw('item','ID Type')],
+      raw('skillskin','id skill oldact_multi newact_multi',[2,38]),
+      raw('settlement','id player1 boss type pox parameter'),raw('lh_temporary','id'),
+      ...['battle-config.json','tables.json'].map(file=>view(file,'item',
+        'ID Type Effect Property1 Data1 Property2 Data2 Property3 Data3 Property4 Data4 Property5 Data5 fightlimit fightcold cd_public BuffSet combat_type quality',
+        [3010,3012,3014,3111,3311,3316,3321,4570,6019,8067,10484]))],
     methods:['getTeamSkill','getTeamFighterInfo'],
     localMethods:['localGroupSkills','localGroupFighterInfo','localGroupSpeed','localGroupAction','localGroupPreparation','localGroupReady','localGroupBegin',
       'localGroupState','localGroupAdvance','localGroupReward'],
     validate(configs) {
-      const {feat,buff,skillskin,showai,fightarray,elite_npc}=configs['battle-config.json'].tables;
+      const {skill,feat,buff,skillskin,showai,fightarray,elite_npc}=configs['battle-config.json'].tables;
       if (elite_npc[13032].npc.join(',')!=='13033,13032' || fightarray[1104].array_a.filter(Boolean).join(',')!=='13032,13033,13034')
         throw Error('圣渊夫妇的胜负目标或阵型已改变，请复核');
       if(Object.values(showai).some(row=>row.battletype===2&&
@@ -123,9 +130,27 @@ module.exports = {schemaVersion:1, checkImplementation:true, features:{
          !support.Buff1ID.includes(2286) || buff[2286].DataN[0]!==2287 || buff[2287].DataN[0]!==2286 ||
          buff[2286].Effect!==152 || buff[2287].Effect!==153 || buff[2392].DataN[0]!==1993)
         throw Error('需复核多人脱胎换骨的保护目标及代承关系');
-      if([105701,140501].some(id=>feat[id].AttNum!==18 || feat[id].MTargetType!==8) ||
+      if([105701,140501,140501001].some(id=>feat[id].AttNum!==18 || feat[id].MTargetType!==8) ||
+         feat[274601].AttNum!==3 || feat[274601].MTargetType!==24 || feat[274601].MoveEffect!=='Qlljt' ||
+         feat[274601001].AttNum!==3 || feat[274601001].EffectID!==feat[140501001].EffectID ||
          skin.skill!==2746 || skin.oldact_multi[0]!==274601 || skin.newact_multi[0]!==274601001)
         throw Error('需复核真龙多人绝招的连击与皮肤演出');
+      for (const [id,effect,formation,attNum] of [
+        [1041,'Qsanhty',1,0],[1043,'Qliuchujianguang',8,6],[1044,'QliuchujianguangS',8,6],
+        [1137,'QbaoyuLH',5,0],[1272,'Qsandao',1,0],[1410,'Qsjhb',1,0],[1483,'Qduodaojianqi',8,6],
+        [2085,'Qmjszz',14,0],[2176,'Qdzqk',1,0],
+      ]) {
+        const f=feat[skill[id].ID1];
+        if(f?.MoveEffect!==effect || f.MTargetType!==formation || f.AttNum!==attNum)
+          throw Error('需复核多人绝招的命中标记与出伤段数 '+id);
+      }
+      for(const row of Object.values(configs['tables.json'].item)){
+        if(row.Type!==2 || ![24,33].includes(row.Effect))continue;
+        for(let i=1;i<=5;i++){
+          if(row.Effect===24 ? i!==1 : row['Property'+i]!==5)continue;
+          if(!feat[skill[row['Data'+i]]?.ID1])throw Error('多人药品缺少对应技能或特效 '+row.ID);
+        }
+      }
     },
   },
   npcRewards:{

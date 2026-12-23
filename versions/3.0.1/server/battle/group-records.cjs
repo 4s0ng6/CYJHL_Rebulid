@@ -64,6 +64,7 @@ function animations(g, records) {
           0,
           Math.max(0, Number(h.dmg) || 0),
           h.pulse || 0,
+          ...(h.combo ? [h.combo] : []),
         ];
       });
       const feat = B.feat[b.featID];
@@ -97,6 +98,8 @@ function animations(g, records) {
               sn: 1,
               formation,
               segments: formation === 1 && rows.length > 1,
+              ...(b.separateCuts ? {separateCuts: true} : {}),
+              ...(b.skillID === 2085 ? {impacts: 2} : {}),
               hitSequence: formation === 24 && !b.fullArea,
               areaSequence: !!b.fullArea,
             },
@@ -107,7 +110,7 @@ function animations(g, records) {
             rows,
             [],
           ],
-          r.itemid || 0,
+          pulseIndex === 1 ? r.itemid || 0 : 0,
           null,
         ]);
       for (const [id, ...v] of final)
@@ -115,6 +118,11 @@ function animations(g, records) {
       for (const hit of b.hits || [])
         for (const splash of hit.splashes || [])
           out.push([6, meta(), [], splash.key, splash.status]);
+    } else if (r.type === 2 && r.itemid) {
+      // Skill items already produce a type-1 action tagged with the item ID.
+      // Only the ordinary potion record belongs to UseItemAction.
+      const recipient = r.recipient ?? r.bID, [hp, limit, mp] = status(s, recipient);
+      out.push([3, meta(), ef, key(r.bID), key(recipient), r.itemid, hp, limit, [], mp]);
     } else if (r.type === 7) {
       out.push([7, meta(), ef, [key(r.bID)]]);
     } else if (r.type === 3) {

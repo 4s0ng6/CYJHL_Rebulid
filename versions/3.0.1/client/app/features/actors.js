@@ -67,8 +67,29 @@ const {RoleBaseInfo}=req('RoleBaseInfo');
       mpUpdate = mpActor.update;
     const states = req("MPlayerState").MPlayerState;
     const action = req("AtkActionBase").AtkActionBase.prototype;
+    // The room's juggler advances Spine and movement. These two native
+    // components take raw frame time, even when the attack is at 2x or 3x.
+    for (const name of ["Projectile", "BezierCurve"]) {
+      const proto = req(name)[name].prototype, update = proto.update;
+      proto.update = function (dt) {
+        const panel = S.group?.mgr?.battleUI, parent = this.node.parent;
+        if (panel?.effectLayer && (parent === panel.effectLayer || parent?.parent === panel.effectLayer))
+          dt *= panel.localAnimationController?.finalSpeed ?? 1;
+        return update.call(this, dt);
+      };
+    }
     const facingTarget = new WeakMap();
     const returnOnIdle = new WeakSet();
+    const setGrid = mpActor.setGrid;
+    mpActor.setGrid = function (x, y) {
+      const result = setGrid.call(this, x, y);
+      // MovAction moves the pawn, but the selection mark is a sibling.
+      // Match ON_MPPVE_TARGET_CHANGE without dispatching a new selection.
+      const panel = S.group?.mgr?.battleUI;
+      if (panel?.myTarget === this)
+        panel.selectIcon.setPosition(this.node.x, this.node.y + 50);
+      return result;
+    };
     const setFront = mpActor.setFront;
     mpActor.setFront = function (front) {
       // The native action compares Y with >=, including when targeting itself.
@@ -177,11 +198,16 @@ const {RoleBaseInfo}=req('RoleBaseInfo');
       const a = this.item,
         target = this.actorDic[a[4]];
       this.btPanel.processUsedItem(a[5], this.performer.id);
-      return (
-        target === this.performer
-          ? Promise.resolve()
-          : this.performer.castItem(target, a[5])
-      ).then(() => target.useMedicine(a[5], a[6], a[7], a[9]));
+      const effect = req('CFMgr').getItem(a[5], 'item').Effect;
+      const [throwFx, drinkFx] = effect === 2 ? ['TZxueyao', 'Qhongqrs']
+        : effect === 3 ? ['TZlanyao', 'Qlanqrs'] : ['TZgongnengyao', 'QjinqiRS'];
+      const loaded = name => cc.assetManager.getBundle('mpbattleres')?.get(name+'/'+name, sp.SkeletonData);
+      const cast = target !== this.performer && loaded(throwFx)
+        ? this.performer.castItem(target, a[5]) : Promise.resolve();
+      // A missing local effect must not block a turn already paid for.
+      return cast.then(() => loaded(drinkFx)
+        ? target.useMedicine(a[5], a[6], a[7], a[9])
+        : target.updateStatus(a[6], a[7], a[9], target.sd));
     };
     const mpUI = req("MPBattleUIBase").MPBattleUIBase.prototype,
       addItem2Cd = mpUI.addItem2Cd;

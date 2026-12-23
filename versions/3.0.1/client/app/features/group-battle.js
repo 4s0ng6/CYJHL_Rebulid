@@ -114,45 +114,17 @@ export function installGroupBattle(context) {
             return Promise.resolve();
           },
         };
-      if (
-        S.group &&
-        item[0] === 1 &&
-        item[4][2].segments &&
-        ![1041, 1272].includes(item[4][0])
-      )
-        return new (req("STargetAtkAction").STargetAtkAction)(
-          item,
-          panel.actorDic,
-          panel,
-        );
-      const area = S.group && item[0] === 1 && item[4][2].areaSequence;
-      const action = area
-        ? new (req("AOEActionBase").AOEActionBase)(item, panel.actorDic, panel)
+      if (!S.group || item[0] !== 1) return createAction.call(this, item, panel);
+      const meta = item[4][2];
+      // One clip for independently calculated cuts, even on a first-cut kill.
+      // Ordinary repeated attacks still take one full motion per record.
+      const type = meta.separateCuts ? "MultiMeleeAction"
+        : meta.segments ? "STargetAtkAction" : meta.areaSequence ? "AOEActionBase" : null;
+      const action = type
+        ? new (req(type)[type])(item, panel.actorDic, panel)
         : createAction.call(this, item, panel);
-      if (S.group && item[0] === 1) adaptGroupCast(action, item, req);
-      // 龙戾九天 already aggregates its whole combo into one row per
-      // enemy. The native 38 skin uses processHit2 for later visual hits.
-      if (area && item[4][0] !== 2746) {
-        // Targets are initialized by takeActions(), after factory construction.
-        const pulses = [...new Set(item[4][4].map((row) => row[8]))];
-        let index = 0;
-        const hit = function () {
-          if (index >= pulses.length) return Promise.resolve();
-          const pulse = pulses[index++];
-          for (const row of this.targets.filter((row) => row[8] === pulse))
-            this.reaction4Target(row, 0, 1);
-          return this.delay(0.5);
-        };
-        action.updateStatusAfterHit = hit;
-        action.updateStatusAfterHit2 = hit;
-        const attack = action.concreteAtk;
-        action.concreteAtk = async function () {
-          await attack.call(this);
-          // Skins may have fewer hit markers than the authoritative segments.
-          while (index < pulses.length) await hit.call(this);
-        };
-      }
-      if (S.group && item[0] === 1 && item[4][2].hitSequence) {
+      adaptGroupCast(action, item, req);
+      if (meta.hitSequence) {
         let index = 0;
         const hit = function () {
           const row = this.targets[index++];
@@ -384,11 +356,17 @@ export function installGroupBattle(context) {
           const ui = mgr.btUI?.getComponent("MPUIMediator");
           if (!ui || !group.last || playbackBusy()) return;
           const panel=mgr.battleUI;
+          if(group.last.itemLimits)panel.commonNItemLimitDic={...group.last.itemLimits};
           // The original palace also serves elite. Suppress the signal only
           // in hell, through the native inventory and quick-use filters.
           if(S.shengyuanHell && group.last.formationId===1104)panel.commonNItemLimitDic[8067]=0;
           const own=panel.actorDic[String(S.roleID)];
-          if(own)own.em=group.last.playerSkills?.[String(S.roleID)]?.emotion||0;
+          const skills=group.last.playerSkills?.[String(S.roleID)];
+          if(own)own.em=skills?.emotion||0;
+          // The panel's turn is the last animation, even across reconnects.
+          // Anchor the native picker to the remaining public cooldowns now.
+          if(skills?.itemCds)panel.itemID2R=Object.fromEntries(
+            Object.entries(skills.itemCds).map(([key,cd])=>[key,{r:panel.turn,cd}]));
           for(const [id,actor]of Object.entries(panel.actorDic))actor.showReady(!!group.last.roundPreparing&&group.last.readyActors?.includes(id));
           ui.countDownTxt.node.active=!!group.last.roundPreparing;
           if(group.last.roundPreparing){
@@ -452,6 +430,14 @@ export function installGroupBattle(context) {
             if(sprite&&group.speedFrames?.[speed-1])sprite.spriteFrame=group.speedFrames[speed-1];
           }
         };
+        function syncTower(data){
+          if(!towerBattle)return;
+          if(data.reviveCost!==undefined)mgr.state.reviveCost=data.reviveCost;
+          if(!data.towerItems)return;
+          const tower=req('TowerModel').TowerModel;
+          for(const [id,count] of Object.entries(data.towerItems))
+            if(tower.getTowerItemNum(id)!==count)tower.setItem(id,count);
+        }
         const apply = async (data, scene) => {
           if (!mgr.valid || S.group !== group) return;
           if (data.seq < group.after || (data.seq === group.playedSeq && data.arr.dArr.length)) return;
@@ -494,7 +480,7 @@ export function installGroupBattle(context) {
           // Opening actions and new stages can start playing before the
           // controls (including the speed button prefab) are ready.
           syncSpeed(data);
-          if(towerBattle&&data.reviveCost!==undefined)mgr.state.reviveCost=data.reviveCost;
+          syncTower(data);
           if(normalSource)normalSource.state=mgr.state;
           CopyFightModel.setHurtData(data.stats || {});
           const localVitals=data.arr?.estats?.[String(S.roleID)],
@@ -690,6 +676,13 @@ export function installGroupBattle(context) {
         };
         await mgr.initBattlePanel(room.formationId, room);
         if(group.invalidated||S.group!==group)return;
+        if(towerBattle){
+          // The group manager uses RTMPBattleUI. Reuse the tower's two
+          // original pickers so they include temporary items in this room.
+          const towerPanel=req("TowerMPBattleUI").TowerMPBattleUI.prototype;
+          mgr.battleUI.createItemList=towerPanel.createItemList;
+          mgr.battleUI.getQuickItemList=towerPanel.getQuickItemList;
+        }
         if(normalSource&&towerBattle){
           normalSource.btUI=mgr.btUI;normalSource.battleUI=mgr.battleUI;normalSource.state=mgr.state;
           const emit=mgr.btUI.emit;
@@ -712,7 +705,7 @@ export function installGroupBattle(context) {
               if (state.seq < group.after || (state.arr?.dArr?.length &&
                   (state.seq === group.after || playbackBusy()))) return;
               group.last=state;group.after=state.seq;
-              if(state.reviveCost!==undefined)mgr.state.reviveCost=state.reviveCost;
+              syncTower(state);
               this.state=mgr.state;
               const localVitals=state.arr?.estats?.[String(S.roleID)],
                 playback=state.gameOver&&state.canRevive&&localVitals&&localVitals[0]<=0

@@ -53,6 +53,35 @@ function allies(g, actor) {
           .map((p) => ({ key: p.key, entity: p.entity, x: p.position[0], y: p.position[1] })),
       ];
 }
+
+// ComboSkill tests parry once per attempt and increments _numHits only
+// after a successful check. Observe its counter without repeating either
+// roll, damage calculation, on-hit effects or dice consumption.
+function calculateCombo(skill, original, args) {
+  const before = [], test = skill.testParry;
+  const previous = Object.getOwnPropertyDescriptor(skill, 'testParry');
+  skill._numHits = skill._numParried = skill._dmgTotal = 0;
+  skill.testParry = function (...params) {
+    before.push(this._numHits);
+    return test.apply(this, params);
+  };
+  try {
+    protection.calculate(skill, original, args);
+  } finally {
+    if (previous) Object.defineProperty(skill, 'testParry', previous);
+    else delete skill.testParry;
+  }
+  const count = skill._numCombos, hitNum = skill.curHit?.hitNum || 0;
+  const plan = {count, hitNum};
+  if (hitNum > 0 && hitNum < count && before.length === count) {
+    before.push(hitNum);
+    plan.landed = [];
+    for (let i = 0; i < count; i++)
+      if (before[i + 1] > before[i]) plan.landed.push(i);
+  }
+  return plan;
+}
+
 function run(skill, original, combo, args) {
   const bs=skill.battleSys,g=bs?.groupContext,actor=skill._performer;
   if(!g||actor!==bs.attacker||skill._groupCalculating)return original.apply(skill,args);
@@ -98,8 +127,14 @@ function run(skill, original, combo, args) {
           const result=post.call(this,damage,...rest)*(chain?1+this.dSkill.bonusPerSeg*segment/100:1);
           return encounter?encounter.linkedDamage(g,actor,target.entity,result):result;
         };
-        if(combo){skill._numHits=0;skill._numParried=0;skill._dmgTotal=0;}
-        protection.calculate(skill, original, args);
+        let plan;
+        if (combo) plan = calculateCombo(skill, original, args);
+        else {
+          // SanhuanTaoyue and ShJianHB call calculateAtk separately per
+          // cut, and can stop early. One clip must consume only those cuts.
+          if (skill._numCombos > 1) skill.btInfo.separateCuts = true;
+          protection.calculate(skill, original, args);
+        }
         const hits=skill.btInfo.hits.slice(index);
         if(!friendly&&!area&&!combo)require('./group-splash.cjs')(g,actor,target.entity,skill,hits);
         target.entity.statusTakeEffect();actor.statusTakeEffect();
@@ -107,8 +142,12 @@ function run(skill, original, combo, args) {
         require('./group-status.cjs').afterHit(g,actor,target.entity,skill._skillID,hits);
         for(const [i,hit]of hits.entries()){
           hit.target=target.entity.battleID;hit.targetKey=target.key;
-          hit.pulse=area?segment:chain?segment:i;hit.startStatus=start;
-          hit.endStatus||=O.originalRequire('BattleInfoRecorder').getStatus(bs.entityA,bs.entityB,false);
+          hit.pulse=area?segment:chain?segment:i;
+          hit.startStatus=hits[i-1]?.endStatus||start;
+          // A preceding miss has no native end snapshot. Borrowing the
+          // final HP here would display the next attack's damage on dodge.
+          hit.endStatus ||= hit.ca?.endStatus || hit.startStatus;
+          if (plan) hit.combo = plan;
         }
         require('./group-phases.cjs').check(g);
       }
@@ -165,20 +204,9 @@ function install(bs, g) {
     const skill = get.apply(this, arguments);
     for (const method of ["calculateAtk", "comboCalculateAtk"]) {
       const original = skill[method];
-      if (
-        method === "comboCalculateAtk" &&
-        original &&
-        original !== ordinaryCombo
-      )
-        skill[method] = function (...args) {
-          this._groupCustomCombo = !!this.battleSys?.groupContext;
-          try {
-            return original.apply(this, args);
-          } finally {
-            this._groupCustomCombo = false;
-          }
-        };
-      else if (original)
+      // Custom combos call calculateAtk themselves, once per native cut.
+      if (method === "comboCalculateAtk" && original !== ordinaryCombo) continue;
+      if (original)
         skill[method] = function (...args) {
           return run(this, original, method === "comboCalculateAtk", args);
         };

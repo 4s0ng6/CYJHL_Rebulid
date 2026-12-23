@@ -126,6 +126,14 @@
       "sha256": "bbaa1242cb1b44473bf3a3c83b54f0f42028352d0835507ab8968c2940b6d647",
       "md5": "c516652472ce0240d84b4a6e95b446b6",
       "reason": "Original character creation frame atlas; restored PNG signature and trailer match the common web bundle MD5."
+    },
+    {
+      "path": "assets/mpbattleres/native/16/1657450c-1e13-4571-8219-1ecdaaec552c.8b547.png",
+      "source": "ori/base.apk!/assets/assets/mpbattleres/native/16/1657450c-1e13-4571-8219-1ecdaaec552c.png",
+      "bytes": 572326,
+      "sha256": "36ce67260ed473507072ab6c38c1b4126d362cbad14b96920270db7fa4113c28",
+      "md5": "8b54770da80816c4bded4b76dcb5dc7f",
+      "reason": "Original Qdzqk multiplayer atlas for skill 2176. Restored PNG signature and trailer match the web bundle MD5."
     }
   ],
   "androidUI": {
