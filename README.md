@@ -2,13 +2,13 @@
 
 Use 64-bit Windows with Python 3.11+ and Node.js 22+. Work from the repository root or extract the complete source ZIP. For a release download, compare `Get-FileHash .\CYJHL-Source-*.zip -Algorithm SHA256` with the matching `.sha256` file. [Releases](https://github.com/4s0ng6/CYJHL_Rebulid/releases)
 
-## Online 3.0.2
+## Online 3.0.3
 
-Online build 106 pays silver from 探云手 when you win a Wuliang battle. You can restart the encounter and use the skill again. Only the winning attempt pays out. Robbing a merchant affects that shop alone. Weekly bonuses for normal and elite battles, PvP duels and the specified treasure set stay fixed at every difficulty. Duels require a verified battle replay.
+Build 107 lets you use 生身丹 immediately after entering a Wuliang PvP map. Select the medicine and tap Use before challenging the opponent. The item restores HP, the injured HP limit and MP. Reopening an interrupted encounter keeps the same opponent. The duel itself still follows the original item restrictions.
 
-The client and server restart the 凌波逍遥步 hit counter if 岳家枪法 blocks 蔽月 on the fourth hit. Both 枪反 and 蓄势 keep their one-turn dodge restriction. Replays use `shengyuan-artifacts-v26` with modified martial arts or `base-fusion-v2` with original martial arts. Older recordings remain listed but require their original combat rules to play.
+An active 岳家枪法 枪反 stance can counter ranged hits, including 纯阳剑气. Each native hit gets one chance. A volley recorded as a single hit gets one roll. In multiplayer fights, the stance and shared cooldown now last their full duration. A hit before the next turn can interrupt 蓄势.
 
-Build 106 includes the skill restrictions and Demon Lord (心魔之主) animation fallback from build 105, the quick equipment loadouts from build 103 and the December 23 content from build 102.
+Replays use `shengyuan-artifacts-v27` with modified martial arts and `base-fusion-v3` with original martial arts. Older recordings remain listed and need their original rules to play. Finish active battles before switching servers.
 
 For a fresh build, distribute the matching APK and server ZIP. Existing 3.0.2 installations with the build 102 resource baseline and matching keys can use the server update. Players upgrading from an older resource baseline should install the signed APK over the existing app. Keep the same application ID and signing keys.
 
@@ -24,13 +24,13 @@ Double-click the script for your edition and enter the ruleset, game display nam
 
 | Version | Windows build script | Output |
 | --- | --- | --- |
-| 3.0.2 (online) | [`build-3.0.2.cmd`](build-3.0.2.cmd) | APK and matching server ZIP |
+| 3.0.3 (online) | [`build-3.0.3.cmd`](build-3.0.3.cmd) | APK and matching server ZIP |
 | 1.0.0 (standalone) | [`build-1.0.0.cmd`](build-1.0.0.cmd) | APK with embedded server and game assets |
 
 Preview the online settings in PowerShell before downloading or building.
 
 ```powershell
-.\build-3.0.2.cmd --plan --rules base --server game.example.com
+.\build-3.0.3.cmd --plan --rules base --server game.example.com
 ```
 
 [node-license]: versions/1.0.0/android/licenses/NODE-LICENSE.txt
