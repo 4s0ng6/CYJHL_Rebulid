@@ -317,6 +317,8 @@ function enter(run, id, walk=false) {
   const scene = t.type === 4001 && t.maps.length === t.npc.length
     ? t.maps[t.npc.indexOf(npc)] : pick(t.maps);
   m.td = trunkData(id, scene, npc);
+  // ir describes this shelf only. Older saves carried it across the run.
+  m.ir = 0;
   if (walk) {
     // The destination is a route junction only. Do not spawn a new fight,
     // shop, adventure or pickup and do not run the reward/score path.
@@ -337,13 +339,7 @@ function enter(run, id, walk=false) {
   require('./gather.cjs').place(run,t);
   if (!Object.hasOwn(m.mded, id))
     require("./effects.cjs").elites(run, id, t);
-  if (t.type === 5001) {
-    if (m.ir===1) {
-      // RogueModel.showBusinessmanTip checks both ir and the absent merchant.
-      m.td.n=0;
-      pass(run,{});
-    } else require("./store.cjs").refresh(run);
-  }
+  if (t.type === 5001) require("./store.cjs").refresh(run);
   require("./store.cjs").refresh(run, true);
   return t;
 }

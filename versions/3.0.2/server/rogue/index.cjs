@@ -147,11 +147,6 @@ function rpc(method, p = {}) {
     const P=require("./pvp.cjs");
     return {eRet:1,roleInfo:P.appearance(P.opponent(id,run))};
   }
-  if (method === "NewRoguePVPBattleResult") {
-    const result = battle.replayPvp(id, p);
-    if (result.eRet !== 1) return marked(result);
-    return rpc("roguePveBattleResult", {npcID: run.mapData.td.n,localSpecialBattleID:p.localSpecialBattleID});
-  }
   if (method === "temporarilyRogue") {battle.battles.delete(id);return { eRet: 1 };}
   if (method === "endRogueExplore") {
     // The original model skips the result screen for an empty endData.
@@ -172,6 +167,10 @@ function rpc(method, p = {}) {
     if(quest && integer(p.outwitSkill)===1991)
       return marked({eRet:0,message:'奇遇战斗无法使用探云手'});
     if(quest){const result=battle.begin(id,run,npcID,0,p.localSpecialBattleRequestID);if(result.eRet===1)battle.battles.get(id).questTaskID=quest.TaskID;return marked(result);}
+    // RogueCrossStartUI can use an NPC fallback on a non-duel map. On a
+    // live duel its scene NPC must never replace the matched opponent.
+    if (run.mapData.isPvP && R.trunk(run)?.type===6001)
+      return marked({eRet:0,message:'请从玩家对决入口挑战当前对手'});
     return npcID === run.mapData.td.n &&
       run.mapData.td.fs &&
       !run.mapData.ps.includes(run.mapData.td.pId)
@@ -179,11 +178,16 @@ function rpc(method, p = {}) {
       : marked({ eRet: 0 });
   }
   if (method === "beginRoguePVEBattle") return marked(battle.action(id, p));
-  if (method === "roguePveBattleResult") {
+  if (method === "roguePveBattleResult" || method === "NewRoguePVPBattleResult") {
     const f = battle.battles.get(id);
     if(!battle.matches(f,p))return battle.rejected(p);
-    if (!f || f.npcID !== Number(p.npcID) || !f.bs.over || f.settled)
-      return marked({ eRet: 0 });
+    const duel=method==="NewRoguePVPBattleResult";
+    if (duel!==Boolean(f.pvp) || f.settled) return marked({eRet:0});
+    if (duel) {
+      const result=battle.replayPvp(id,p);
+      if (result.eRet!==1) return marked(result);
+    } else if (f.npcID!==integer(p.npcID)) return marked({eRet:0});
+    if (!f.bs.over) return marked({eRet:0});
     const liveFight = f;
     const win =
       !f.bs.esced && String(f.bs.finTarget) === String(f.bs.entityA.battleID);
@@ -210,7 +214,12 @@ function rpc(method, p = {}) {
           ...response.rewardArray,
           ...R.complete(f.run,{turn,enemyRole:f.pvp?f.enemyRole:null},response),
         };
-        require('./commerce.cjs').adjustVitals(liveFight.run.role,f.run.role);
+        // Pay the verified opening rolls in this same victory transaction.
+        // They are skill income, outside the bonus for direct battle drops.
+        const commerce=require('./commerce.cjs');
+        const stolen=require('../../client/rules/rogue-silver.js').pendingTheft(f.bs.entityA);
+        if (stolen) commerce.grant(f.run,1,4001,stolen,response);
+        commerce.adjustVitals(liveFight.run.role,f.run.role);
       }
       // Project the final inventory after growth and event rewards. A removed
       // tier needs an explicit zero even when there is no popup.

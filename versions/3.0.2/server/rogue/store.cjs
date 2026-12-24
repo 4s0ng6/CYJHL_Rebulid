@@ -72,7 +72,16 @@ function prepare(run,map) {
   const td = map?.td;
   if (!td) return false;
   const upgrading=td.shopKey===undefined;
-  if (!upgrading && td.legacyRobbery!==true) return false;
+  if (!upgrading && td.legacyRobbery!==true) {
+    // A previously closed shop stays closed. Never reopen it or reroll an
+    // unclaimed free shelf while resuming a run from before this change.
+    if (map.ir!==1 || !Array.isArray(map.ps)) return false;
+    const node=map.md?.[map.f]?.find(row=>Object.hasOwn(row,td.pId));
+    const trunk=B.Rogue_trunk[node?.[td.pId]];
+    if (!trunk || (trunk.type===5001 && !map.ps.includes(td.pId))) return false;
+    map.ir=0;
+    return true;
+  }
   // Old shelves used the floor-indexed, already discounted quote. Do not
   // reroll a saved inventory, change its counts, or repair an unknown price.
   const {adjustedAmount} = require('./commerce.cjs');
@@ -192,6 +201,7 @@ function trade(method,p,r) {
         R.pass(run,response);
         delete run.settledMerchantPoint;
       } else response.rewardArray=R.complete(run,undefined,response);
+      m.ir=0;
       return response;
     default: return fail('无效商店操作');
   }

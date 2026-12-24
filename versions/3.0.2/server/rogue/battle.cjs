@@ -92,6 +92,7 @@ function begin(roleID, run, id, requestedSkill,requestID) {
   b.battleID = id;
   b.serverNpcID = id;
   a.isBoss = b.isBoss = isBoss;
+  require('../../client/rules/rogue-silver.js').deferTheft(a);
   effects.applyElites(a, b, data.eliteBuffs);
   const bs = new (O.originalRequire("BattleSystemRogue"))(seed, a, b, false);
   const exchangeNpcArr = [];
@@ -133,7 +134,8 @@ function usableItem(f,id) {
 function action(roleID, p) {
   const f = battles.get(String(roleID));
   if(!matches(f,p))return rejected(p);
-  if (!f || f.settled || f.bs.over)
+  if (f.pvp) return {eRet:0,message:'对决行动须随战报一同结算'};
+  if (f.settled || f.bs.over)
     return { eRet: 0, message: "当前探索战斗已结束" };
   const bs = f.bs,
     id = String(roleID),
@@ -179,10 +181,16 @@ function action(roleID, p) {
   b[27] = Math.max(0, bs.entityA.hp.remaining);
   b[28] = bs.entityA.hp.limit;
   b[29] = bs.entityA.mp.remaining;
-  require("./commerce.cjs").changeCoins(f.run, bs.entityA.coins - coinsBefore);
-  require("../store.cjs").update((r) => {
-    r.rogueRun = f.run;
-  });
+  try {
+    require("./commerce.cjs").changeCoins(f.run, bs.entityA.coins - coinsBefore);
+    // The next action mutates the live fight before its journal write.
+    // The last committed run must stay independent of that mutable copy.
+    require("../store.cjs").update(r=>{r.rogueRun=structuredClone(f.run);});
+  } catch (error) {
+    // flush() advanced the engine. Discard it if its turn wasn't persisted.
+    battles.delete(id);
+    throw error;
+  }
   return {
     eRet: 1,
     localSpecialBattleID:f.localSpecialBattleID,

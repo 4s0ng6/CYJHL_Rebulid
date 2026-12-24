@@ -53,6 +53,10 @@ export function installRogueOrders(req,model,S,silver=globalThis.MapleRogueSilve
       if (!data.localRPCID) return;
       data={eRet:0,localRPCID:data.localRPCID,message:'当前探索内容已更新'};
     }
+    // Native onStoreTrunkEnd updates the node but leaves isRobbed set.
+    // Clear it only after the closing dialog and a matching server receipt.
+    if (method==='User.rogueStoreTrunkEnd' && data?.eRet===1)
+      model.isRobbed=data.currentMapData.ir===1;
     // Native onSelectBuff only updates fbs. Expose the next key before the
     // selection event opens the following panel. Other panels replace td.
     if (method===weather && data?.eRet===1)

@@ -130,7 +130,7 @@ export function installRogueTraining({req,S}) {
     installRogueSceneObjects(req,model,config);
     installSavedScroll(req,model,config);
     installScrollArtwork(req,model);
-    installRogueText(req('LangMgr'),globalThis.MapleRogueSilver.pointsPerCoin);
+    installRogueText(req('LangMgr'),globalThis.MapleRogueSilver.pointsPerCoin,req('GSceneMgr').GSceneMgr);
 }
 
 export function installRogueBattleResults(req,model,rogueMgr) {
@@ -192,14 +192,23 @@ export function installRogueRankRefresh(ranks) {
     };
 }
 
-export function installRogueText(lang,pointsPerCoin) {
+export function installRogueText(lang,pointsPerCoin,scene) {
     const text=lang.getText;
     lang.getText=function(id){
       const value=text.apply(this,arguments);
+      if(scene && scene.mode===scene.modeMap.rogue){
+        if(Number(id)===6003282)return '窃取银两，胜利结算时获得，不造成伤害';
+        if(Number(id)===6002911)return value.replace('窃取敌人的银两','窃取敌人的银两，胜利结算时获得');
+        if(Number(id)>=6003691 && Number(id)<=6003693)return '待结算'+value;
+      }
       if(Number(id)===6010671)
         return value.replace('【海底一万里】及以上难度','【海底一万里】至【海底三万里】难度');
+      if(Number(id)===6003640 && value?.includes('抢劫'))
+        return value.replace('少侠仍然要抢劫吗','后续商人照常营业。少侠仍然要抢劫吗');
       if(Number(id)===6001963 && value?.includes('无量天机'))
-        return value+'\n11.本局累计消费的银两乘 '+pointsPerCoin+' 后向下取整，计入基础总分。乘难度系数并计算身份加分后，总分再向下取整。';
+        return value+'\n11.本局累计消费的银两乘 '+pointsPerCoin+' 后向下取整，计入基础总分。乘难度系数并计算身份加分后，总分再向下取整。'+
+          '\n12.战斗、精英战斗、玩家对决和套装的天象额外加分均为固定值，不受难度影响。'+
+          '\n13.探云手窃取的银两在战斗胜利结算时发放。重开可再次选择探云手，仅结算获胜这一场。';
       return value;
     };
 }

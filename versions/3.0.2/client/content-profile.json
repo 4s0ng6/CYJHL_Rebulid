@@ -76,7 +76,7 @@
     "tables.json": "86d96bf24c704518ea000771ad75ed9cb0a6f957a1206d7105d34e5c9d5a7de9"
   },
   "localRules": {
-    "rules/combat-base.js": "d6ba63bff89e00f3d60477d662a2b6e301409c432e283e5fa4381fbb3be622ca",
+    "rules/combat-base.js": "4b94e0f795a145ad5d0ac3fc9cb5b408f667b1f6ae729d00458107d6959c4bd1",
     "rules/compatibility.js": "cad1152e4005e571789fd74040b71e26bc5c7dcbf8d0a316b97076f595a6ee3b",
     "rules/cycle-data.js": "a7848640865b9ac54447e25468578e0888b70a62386cf6d1050f9662d21664fc",
     "rules/endless-cycle.js": "142512f20c294c4ff3d248159948aeb5eda1dc0c7bff816607141a7b3e4a1b93",
@@ -104,11 +104,11 @@
     "rules/player-resource-limits.js": "566b0b79ccb8d16c312a1a49101609e87d71e55ccb80d36a56625668e6ab1c5c",
     "rules/rogue-books.js": "a7ce30c8d86d35409923d4168440e97d4c99b224ea256ab04c84547047b91ace",
     "rules/rogue-npc.js": "5256188543e566e2d5fe9711c374171797745d600aa796a6ceaecfc21ec79cab",
-    "rules/rogue-silver.js": "e98ffc1aaaa445dbf4979fa4b9b5d34fa4db581de873ce82048f9edbde61dbbc",
+    "rules/rogue-silver.js": "4ac1d8a59875e15df3461bb0e8ab5aee4eed9b7cb5b92100ee9cc73cb36324dd",
     "rules/rule-composition.js": "11b9b49632b9abee6ad695d67a92f3f2f3327a702703c75f2d39fa37de75fce8",
     "rules/seven-school-extra.js": "d3fe7a559a44361484b42e1d3582ad038bdf13d2c56f98e5a9e90c058c5eda64",
     "rules/shadow-blades.js": "707183dfa2e904db8b6a47a2646dcfb8ab6accf3df6dfe10bab5e7219e7b827d",
-    "rules/shengyuan-artifacts.js": "5a47f86c4bdee4f9f20602fe6b51f51bbd3da04c86e54ddf9b35eddd60647891",
+    "rules/shengyuan-artifacts.js": "cde4a63026bf33b146226126574b0d35e77ec71e8277b5b6b1f0001eb5772a83",
     "rules/shengyuan-hell.js": "41011e9fde68ab45b20790d19dacdaae542faac147e86043e035ee8e5160d78f",
     "rules/training-dummies.js": "2045536f0afc45aa50f6eda1a7c4dc37edbbdbf8af1b204579e921def55d5a4c"
   },

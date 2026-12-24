@@ -6,7 +6,7 @@
   'use strict';
   // Version-owned balance views and narrow native adapters. Item eligibility,
   // equipment instances and the original status lifecycle remain native.
-  const VERSION = 'shengyuan-artifacts-v25';
+  const VERSION = 'shengyuan-artifacts-v26';
   const poisonID = 9301001;
   const poisonDescriptionID = 9301002;
   const swordBleedDescriptionID = 9301003, swordBreakDescriptionID = 9301004;

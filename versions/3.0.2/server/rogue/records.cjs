@@ -107,16 +107,20 @@ function scoreParts(run,win=false) {
     (n, [id, count]) => n + (B.rogue_item[id]?.score || 0) * count,
     0,
   );
-  const suits = Object.values(B.rogue_suit).reduce((n, suit) => {
+  let suits=0, suitWeekly=0;
+  for (const suit of Object.values(B.rogue_suit)) {
     const members = Object.values(B.rogue_item).filter(
       (t) => t.suit === suit.id,
     );
-    const full = members.length>0 && members.every(t=>run.role.treasure[t.id]>0);
-    return n + (full ? suit.score : 0) + sky.suitBonus(run,suit,members);
-  }, 0);
+    if (members.length && members.every(t=>run.role.treasure[t.id]>0)) suits+=suit.score;
+    suitWeekly+=sky.suitBonus(run,suit,members);
+  }
   const other=run.isHide ? run.parentMapData : run.hiddenMapData;
-  const weekly=nodeBonus(run,run.mapData)+nodeBonus(run,other);
-  const route=run.mapData.s+(other?.s||0)-weekly;
+  // Only node bonuses are already in the map total. All fixed sky bonuses
+  // (including the suit's) are added once after the two difficulty rates.
+  const routeWeekly=nodeBonus(run,run.mapData)+nodeBonus(run,other);
+  const route=run.mapData.s+(other?.s||0)-routeWeekly;
+  const weekly=routeWeekly+suitWeekly;
   const {useCoins = 0} = run;
   if (!Number.isSafeInteger(useCoins) || useCoins < 0) throw Error('无量银两消费记录无效');
   // Floor the run's cumulative silver once. Keep fractional difficulty

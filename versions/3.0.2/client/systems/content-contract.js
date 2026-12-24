@@ -12,7 +12,9 @@
   requiredCapabilities.push('endless-choice-trade-v1');
   requiredCapabilities.push('endless-expedition-controls-v3', 'endless-battle-floor-v1', 'endless-knack-limit-v1');
   requiredCapabilities.push('tower-group-actions-v1');
-  requiredCapabilities.push('rogue-gather-key-v1', 'rogue-npc-v3', 'rogue-shop-v2', 'rogue-loot-key-v1');
+  requiredCapabilities.push('rogue-gather-key-v1', 'rogue-npc-v3', 'rogue-shop-v3', 'rogue-loot-key-v1');
+  requiredCapabilities.push('rogue-sky-score-v1', 'rogue-theft-settlement-v1');
+  requiredCapabilities.push('combat-biyue-cycle-v1');
   requiredCapabilities.push('rogue-item-key-v1');
   requiredCapabilities.push('native-role-creation-v1', 'inner-degree-v1', 'skill-break-v1');
   requiredCapabilities.push('secret-orders-v1', 'group-speed-v1', 'birth-purchase-v1');

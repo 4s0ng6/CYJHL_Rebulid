@@ -407,7 +407,7 @@ module.exports = {schemaVersion:1, checkImplementation:true, features:{
     tables:[],methods:[],
   },
   martialModules:{
-    tests:['test/admin-ui.cjs','test/inner-fusion-admin-browser.cjs','test/grasp-module-settings.cjs','test/inner-fusion-client.cjs','test/inner-fusion-combat.cjs','test/native-20261223.cjs'],
+    tests:['test/admin-ui.cjs','test/inner-fusion-admin-browser.cjs','test/grasp-module-settings.cjs','test/inner-fusion-client.cjs','test/inner-fusion-combat.cjs','test/native-20261223.cjs','test/online-rules.cjs','test/artifact-battle-replay.cjs'],
     modules:['server/admin-skills.cjs','client/systems/skill-order.js','client/systems/combat-rules.js','server/bookshop.cjs','server/consumables.cjs',
       'server/skill-catalog.cjs','server/skill-knack-rules.cjs','server/module-settings.cjs','server/grasp-policy.cjs','server/effective-config.cjs','server/original.cjs','server/skill-grasp.cjs','server/main.cjs','server/store.cjs','server/battle-runtime.cjs','admin/modules.html','admin/modules.js','client/app/features/martial-modules.js'],
     tables:[raw('skill_quality'),raw('skill_quality_level','basics_level'),raw('item','ID',[9901]),
@@ -415,7 +415,8 @@ module.exports = {schemaVersion:1, checkImplementation:true, features:{
       view('skills-extra.json','ill','skillid'),view('tables.json','skill','ID Type Type1 Replace Name Description BigSkill'),
       raw('trick_group','group icon',[100231,100232,100233,100234,100235]),
       raw('skill','ID Type Type1 Cost CD ID1',[2946,2956]),raw('feat','ID Buff1ID',[294601,295601]),
-      raw('buff','Effect DataN DataM withbuff round',[5293,5370,5369]),view('skills-extra.json','quality'),
+      raw('skill','ID Passivetrigger buffall',[1110]),
+      raw('buff','Effect DataN DataM withbuff round',[2102,2103,2638,5285,5292,5293,5354,5369,5370]),view('skills-extra.json','quality'),
       view('skills-extra.json','tricks'),view('systems.json','master_book')],methods:['getSkillGrasp','skillGrasp','changeSkillKnack'],
     validate(configs){
       const b=configs['battle-config.json'].tables, v=configs['skills-extra.json'];
@@ -438,13 +439,18 @@ module.exports = {schemaVersion:1, checkImplementation:true, features:{
         }
       }
       const pair=[2946,2956];
+      const dodge=[2102,2638,5285,5292], passive=b.buff[2103];
+      if(!b.skill[1110].buffall.includes(2102) || passive.Effect!==127 || !same(passive.DataN,[4]) ||
+         !same(passive.DataM,[2102]) || !dodge.every(id=>b.buff[id].Effect===128) ||
+         ![5354,5369].every(id=>b.buff[id].Effect===12 && same(b.buff[id].DataN,dodge)))
+        throw Error('凌波逍遥步蔽月触发次数或禁闪状态需复核');
       if(b.buff[5293].Effect!==345 || !same(b.buff[5293].DataN,pair) ||
          !pair.every(id=>same(b.feat[b.skill[id].ID1]?.Buff1ID,[5293]) && b.skill[id].CD===4 && b.skill[id].Cost===500))
         throw Error('直捣黄龙绝招与共享冷却需复核');
       for(let i=0;i<5;i++){
         const counter=b.buff[b.skill_Trick[12567+i].parameterN[0]], charge=b.buff[b.skill_Trick[12572+i].parameterN[0]];
         if(!same(b.skill_Trick[12547+i].parameterM,pair) || counter?.Effect!==42 || charge?.Effect!==357 ||
-           ![counter,charge].every(row=>row.withbuff.some(id=>b.buff[id]?.Effect===346)) ||
+           ![counter,charge].every(row=>row.round===1 && row.withbuff.includes(5369) && row.withbuff.some(id=>b.buff[id]?.Effect===346)) ||
            !counter.withbuff.some(id=>b.buff[id]?.DataN[0]===62) || !charge.DataN.every(id=>b.buff[id]?.round===3))
           throw Error('枪反或蓄势附加状态需复核 '+(i+1));
       }
@@ -570,14 +576,14 @@ module.exports = {schemaVersion:1, checkImplementation:true, features:{
       }
     }
   },
-  rogueSky:{tests:['test/rogue-sky.cjs','test/rogue-admin-browser.cjs','test/rogue-exploration-browser.cjs','test/admin-ui.cjs'],
-    modules:['server/rogue/sky.cjs','server/rogue/state.cjs','server/rogue/index.cjs','server/rogue/store.cjs',
+  rogueSky:{tests:['test/rogue-sky.cjs','test/rogue-silver.cjs','test/rogue-scout.cjs','test/rogue-evaluation.cjs','test/rogue-admin-browser.cjs','test/rogue-exploration-browser.cjs','test/admin-ui.cjs','test/content-pairing.cjs'],
+    modules:['server/rogue/sky.cjs','server/rogue/state.cjs','server/rogue/index.cjs','server/rogue/store.cjs','client/systems/content-contract.js',
       'server/rogue/records.cjs','server/rogue/honor.cjs','server/exploration/config.cjs','server/battle-runtime.cjs',
       'server/backup-files.cjs','server/main.cjs','admin/rogue.html','admin/rogue.js','admin/ui.js','client/app/features/rogue-training.js'],
-    tables:[raw('rogue_buff','id type effect content season order des'),raw('rogue_level','season'),raw('rogue_talent','unlock'),
+    tables:[raw('rogue_buff','id type effect content season order des'),raw('rogue_level','season level_score'),raw('rogue_talent','unlock'),
       raw('rogue_career','id'),raw('rogue_item','id invisible buff score suit',[33,34,35,36,37,38,39,40,351,352,353]),raw('rogue_suit','id score',[10]),
       raw('rogue_book','id type begin weight lvunlock'),raw('rogue_book','id skill weight',[82]),raw('rogue_store','item rate'),
-      raw('Rogue_trunk','type score'),view('skills-extra.json','text')],
+      raw('Rogue_trunk','type score'),view('skills-extra.json','text','',[6001963]),view('skills-extra.json','text')],
     methods:['getRogueData','startRogueExplore','lastTimeRogueExplore','rogueStartTurnRefresh','rogueEnterFloor',
       'rogueRefreshValuables','roguePveBattleResult','NewRoguePVPBattleResult','endRogueExplore'],
     validate(configs){
@@ -843,6 +849,7 @@ module.exports = {schemaVersion:1, checkImplementation:true, features:{
     raw('npc'),raw('fightarray'),raw('lh_level'),raw('rogue_career'),raw('elite_npc'),raw('map'),view('systems.json','copyconstant','type item'),
   ],methods:['enterMulitiNpcBattle','beginMultiPVEBattle','mulitiNpcBattleResult','ChallengePVP','NewPVPBattleResult']},
   rogueLoot:{tests:['test/realm-nodes.cjs','test/rogue-loot.cjs','test/rogue-loot-client.cjs','test/rogue-pvp-outwit.cjs','test/rogue-silver.cjs','test/rogue-sky.cjs','test/rogue-exploration-browser.cjs','test/consumables.cjs','test/content-pairing.cjs',
+      'test/special-battle-revisions.cjs','test/special-battles-client.cjs',
       'test/rogue-hidden.cjs','test/rogue-merchant.cjs','test/rogue-odds.cjs','test/rogue-behavior.cjs','test/rogue-seasonal.cjs','test/rogue-drops.cjs','test/box-inventory.cjs','test/rogue-scout.cjs','test/rogue-evaluation.cjs'],
     modules:['client/app/features/role.js','server/rogue/loot.cjs','server/rogue/index.cjs','server/rogue/eligibility.cjs','server/rogue/state.cjs','server/rogue/battle.cjs','server/rogue/effects.cjs','server/rogue/commerce.cjs','server/rogue/consumables.cjs','server/exploration/role-template.cjs','server/exploration/config.cjs','server/exploration/treasure-content.cjs','server/exploration/consumable-content.cjs',
       'server/main.cjs','server/consumable-quantity.cjs','client/app/core/battle-envelopes.js','client/app/features/rogue-orders.js',
@@ -872,6 +879,9 @@ module.exports = {schemaVersion:1, checkImplementation:true, features:{
     raw('skill_Trick','ID Trick_use_skill Trick_des_group Trick_quality Trick_use_quality'),raw('rogue_item','id buff description',[22,23,24,25,28,59]),
     raw('skill','ID Type1 Cost',[2003]),view('skills-extra.json','text','',[6002913]),
     raw('skill','ID Type1 steal',[1982,1991]),raw('rogue_floorbuff','playerbuff enemybuff'),
+    raw('skill','ID ID1 Description',[1991]),raw('feat','ID Target Trigger Buff1ID Buff1Probability Buff2ID Buff2Probability Buff3ID Buff3Probability',[199101]),
+    raw('buff','BuffID Effect DataN Description',[2280,2281,2282]),
+    view('skills-extra.json','text','',[6002911,6003282,6003691,6003692,6003693]),
     raw('rogue_talent','unlock'),raw('rogue_talent','talent buff',[51]),view('skills-extra.json','text'),values('constants.json',[513,514,515,547]),
   ],methods:['rogueGatherItems','rgUseItem','getUsedItemAward','rgChooseUsedItemAward','rogueRefreshValuables','rogueOutfitting','rogueInitDataOption','rgSycnWaitData','rogueEventOption','enterRoguePVEBattle','beginRoguePVEBattle','roguePveBattleResult','ChallengeRoguePVP','NewRoguePVPBattleResult',
     'startRogueExplore','rogueEnterFloor','rogueLeaveHideFloor','rogueFloorBuff','rogueAcceptTask','rgEquipWeapon','rogueBuyStore','rogueSellStore',
@@ -940,6 +950,13 @@ module.exports = {schemaVersion:1, checkImplementation:true, features:{
       if(type!==1||!b.item[id]||id===4001||!Number.isSafeInteger(n)||n<1||!Number.isSafeInteger(weight)||weight<=0)
         throw Error('无量散落物配置需要核实 '+row.id);
     }
+    const theft=b.feat[b.skill[1991].ID1];
+    if (b.rogue_item[22].buff!=='1,1991' || b.rogue_item[22].description!==6002911 || b.skill[1991].Description!==6003282 ||
+        theft?.ID!==199101 || theft.Target!==1 || theft.Trigger!==3 ||
+        ![2280,2281,2282].every((id,i)=>theft['Buff'+(i+1)+'ID']?.length===1 &&
+          theft['Buff'+(i+1)+'ID'][0]===id && theft['Buff'+(i+1)+'Probability']===[100,40,5][i] &&
+          b.buff[id].Description===6003691+i && b.buff[id].Effect===142 && b.buff[id].DataN.length===1 && b.buff[id].DataN[0]===[2000,1000,1000][i]))
+      throw Error('无量探云手结算效果需要核实');
     const item=configs['battle-config.json'].tables.rogue_item[24];
     if (item.buff!=='9,3,50' || item.description!==6002913 ||
         !configs['skills-extra.json'].text[item.description].includes('战斗后获得的银两提高50%'))

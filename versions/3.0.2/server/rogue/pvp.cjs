@@ -37,6 +37,7 @@ function begin(roleID,run,battles,p={}) {
 function create(attackRole,enemyRole,seed,floorBuff,outwitSkill=0){
   const weather=R.B.rogue_floorbuff[floorBuff],a=rt.player(attackRole,{...(outwitSkill?{outwitSkill}:{}),rogueFloorBuffs:weather?.playerbuff||'0'}),b=rt.player(enemyRole,{rogueFloorBuffs:weather?.enemybuff||'0'});
   a.roguePvpDmg=b.roguePvpDmg=true;b.hp.init();b.mp.init();b.initialHp=b.hp.remaining;b.initialHpLimit=b.hp.limit;b.auto=true;
+  require('../../client/rules/rogue-silver.js').deferTheft(a);
   // RogueBattleMgr sets roguePvpDmg on both entities and keeps the regular
   // defence and hit formulas. The generic arena flag changes those formulas.
   const bs=new (O.originalRequire('BattleSystem'))(seed,a,b,false);bs.start();return bs;

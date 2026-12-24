@@ -13,8 +13,8 @@ const {adjustedSilver} = require('../../client/rules/rogue-silver.js');
 function adjustedAmount(role, base, type) {
   return adjustedSilver(base, gains(role)[type]);
 }
-// A duel can earn silver from 探云手 and spend it on 乾坤一掷 in separate turns.
-// Only the actual expense counts towards the score.
+// Only actual expenditure counts towards the score. Opening thefts are
+// credited separately at victory and cannot fund a skill in that battle.
 function changeCoins(run, delta, spent = Math.max(0, -delta)) {
   const {useCoins = 0} = run;
   const balance = run.role.baseValueAy[35] + delta;

@@ -1,7 +1,7 @@
 // Bind the native tower/rogue managers to their paired server instance. Native
 // callbacks are global listeners, so late responses must be filtered before them.
 import {registerBattleEnvelope} from '../core/battle-envelopes.js';
-export function installSpecialBattles({req,S}) {
+export function installSpecialBattles({req,S,silver=globalThis.MapleRogueSilver}) {
   const http=req('NetMgr').NetMgr.http, messages=req('MessageCenter').MessageCenter;
   if(http.localSpecialBattlesInstalled)return;
   http.localSpecialBattlesInstalled=true;
@@ -65,8 +65,10 @@ export function installSpecialBattles({req,S}) {
     if(begins.has(method)){
       if(!active(current)||data?.localSpecialBattleRequestID!==current.nonce)return;
       if(data.eRet===1){
+        // A fresh SL attempt has its own nonce. A duplicate response for
+        // this attempt must not replace the accepted battle or cast twice.
+        if(current.kind==='rogue' && current.id)return;
         if(method===H.REQ_ROGUE_PVP_BATTLE){
-          if(current.id)return;
           if(!Number.isSafeInteger(data.randSeed)||data.randSeed<=0)
             return reject(current,{message:'对决数据无效，请重新进入无量天机。'});
           current.seed=data.randSeed;
@@ -110,6 +112,16 @@ export function installSpecialBattles({req,S}) {
     });
   };
   const rogue=req('RogueBattleMgr').RogueBattleMgr.prototype,rogueStart=rogue.startBattle,rogueAction=rogue.sendAction,rogueEnd=rogue.endBattle;
+  // Endless also uses this manager directly, without a paired rogue start.
+  const initPve=rogue.initBattleSystemNew;
+  rogue.initBattleSystemNew=function(a,b,seed){
+    const record=records.get(this);
+    if(record){
+      if(!active(record)||!record.id)return;
+      silver.deferTheft(a);
+    }
+    return initPve.call(this,a,b,seed);
+  };
   // The original duel uses the local clock. Replay needs the seed of this
   // accepted request, while native combat, resource loading and outwit stay intact.
   const initBattle=rogue.initBattleSystem;
@@ -119,6 +131,7 @@ export function installSpecialBattles({req,S}) {
     if(!active(record)||!record.seed)return;
     const duelSeed=record.seed;
     delete record.seed;
+    silver.deferTheft(a);
     return initBattle.call(this,a,b,duelSeed);
   };
   rogue.startBattle=function(data){const record=create(this,'rogue');try{return rogueStart.call(this,{...data,localSpecialBattleRequestID:record.nonce});}finally{record.starting=false;}};

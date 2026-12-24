@@ -19,6 +19,19 @@
    const target=effect.target;
    target.id2AttributeDic[62] ??= target.caWithoutParryCh;
   }
+  if(effect.id===2103&&effect.Effect===127){
+   // Ef127 tests exact equality. A blocked 蔽月 never creates Ef128, so
+   // its dispose cannot reset the counter. Finish only that missed cycle.
+   const trigger=effect.trigger;
+   effect.trigger=function(...args){
+    const result=trigger.apply(this,args);
+    if(this.target.numHit===this.dataN[0]&&!this.target.hasEffectID(this.dataM[0])){
+     this.target.numHit=0;
+     this.isCombos=false;
+    }
+    return result;
+   };
+  }
   if(effect.Effect===345){
    effect.apply=function(){
     // statusTakeEffect posts the skill's effective CD before applying 5293.

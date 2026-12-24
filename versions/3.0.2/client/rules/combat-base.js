@@ -1,7 +1,7 @@
 // Both rule sets use the same mana transfer in inner fusion.
 (function (root) {
   'use strict';
-  const VERSION = 'base-fusion-v1';
+  const VERSION = 'base-fusion-v2';
   function assertReplayVersion(version) {
     if (version !== VERSION) throw Error('录像计算版本不受支持，请使用当前规则生成的录像');
   }

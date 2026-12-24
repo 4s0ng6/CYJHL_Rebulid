@@ -4,7 +4,11 @@ Use 64-bit Windows with Python 3.11+ and Node.js 22+. Work from the repository r
 
 ## Online 3.0.2
 
-Online build 105 restricts the Wuliang opening skill 探云手 to normal and elite battles, PvP duels and the final boss. Merchant robberies, trials, scroll fights and other events cannot award silver through this skill. In serious animation mode, the Demon Lord (心魔之主) encounter now uses the common NPC head if the portrait atlas is missing and retries a failed battle bundle load once. Build 103 added quick equipment loadouts to the mail panel. The kit includes these updates and the December 23 content from build 102.
+Online build 106 pays silver from 探云手 when you win a Wuliang battle. You can restart the encounter and use the skill again. Only the winning attempt pays out. Robbing a merchant affects that shop alone. Weekly bonuses for normal and elite battles, PvP duels and the specified treasure set stay fixed at every difficulty. Duels require a verified battle replay.
+
+The client and server restart the 凌波逍遥步 hit counter if 岳家枪法 blocks 蔽月 on the fourth hit. Both 枪反 and 蓄势 keep their one-turn dodge restriction. Replays use `shengyuan-artifacts-v26` with modified martial arts or `base-fusion-v2` with original martial arts. Older recordings remain listed but require their original combat rules to play.
+
+Build 106 includes the skill restrictions and Demon Lord (心魔之主) animation fallback from build 105, the quick equipment loadouts from build 103 and the December 23 content from build 102.
 
 For a fresh build, distribute the matching APK and server ZIP. Existing 3.0.2 installations with the build 102 resource baseline and matching keys can use the server update. Players upgrading from an older resource baseline should install the signed APK over the existing app. Keep the same application ID and signing keys.
 
