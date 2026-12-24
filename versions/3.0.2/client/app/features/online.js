@@ -62,8 +62,28 @@ export function installOnline() {
         {localBedLevel:Number(req('MarryModel').MarryModel.bedLevel)});
     };
     for(const method of ['reqPushEquip','reqPopEquip']){const request=storage[method];storage[method]=function(){req('MarryModel').MarryModel.tempInhertEquips={...req('InhertEquipModel').InhertEquipModel.allInhertEquips};return request.apply(this,arguments);};}
-    lang.getText=function(id){return id==='localAdminMailTitle'?'飞鸽传书':id==='localAdminMailBody'?'服主发送的物品与资源，请领取附件。':id==='localResourcePsych'?'真元':getText.apply(this,arguments);};
-    messages.on('User.GetGMGiveItem',(_,data)=>{if(data.eRet===1&&data.psych!==undefined)req('RoleBaseInfo').RoleBaseInfo.zhenyuan=data.psych;},S);
+    lang.getText=function(id){return id==='localAdminMailTitle'?'飞鸽传书':id==='localAdminMailBody'?'服主发送的物品与资源，请领取附件。':id==='localLoadoutTitle'?'快捷配装':id==='localResourcePsych'?'真元':getText.apply(this,arguments);};
+    const currentMail=data=>Number(data.roleID)===Number(S.roleID)&&data.lifeEpoch===(S.lifeEpoch||0);
+    messages.on('User.GetGMGiveItem',(_,data)=>{
+      if(data.eRet!==1 || !currentMail(data))return;
+      if(data.psych!==undefined && data.localRevision>=S.revision)req('RoleBaseInfo').RoleBaseInfo.zhenyuan=data.psych;
+      // eqch and gemch have already run. Only merge the newly received IDs.
+      if(data.inherit)Object.assign(req('InhertEquipModel').InhertEquipModel.allInhertEquips,data.inherit);
+    },S);
+    // Native successReward uses the last clicked cell, even if another
+    // envelope was opened before the first claim returned.
+    const inbox=req('OnlineRewardUI').OnlineRewardUI.prototype,received=inbox.successReward;
+    inbox.successReward=function(event,data){
+      if(!currentMail(data))return;
+      const row=this.chargeDataList?.find(r=>r.rewardId===data.indexID);
+      if(!row||row.rewardMap.state)return;
+      const cell=this.content.children.find(node=>node.getComponent('OnlineCellRender')?.objReward===row);
+      if(!cell){row.rewardMap.state=1;return;}
+      const {curItemID,curObj}=this;
+      this.curItemID=data.indexID;this.curObj=cell;
+      try{return received.call(this,event,data);}
+      finally{this.curItemID=curItemID;this.curObj=curObj;}
+    };
     // HttpClient dispatches the authoritative eco, ivch and eqch notes first.
     // The original success handler would add every item a second time.
     const saves=req('GameSaveModel').GameSaveModel,secret=saves.onrSecretCdkEvent;

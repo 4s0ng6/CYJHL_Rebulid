@@ -169,6 +169,8 @@ function rpc(method, p = {}) {
     const npcID=integer(p.npcID);
     if(!(npcID>0))return marked({eRet:0});
     const quest=require('./adventures.cjs').battleTask(run,npcID);
+    if(quest && integer(p.outwitSkill)===1991)
+      return marked({eRet:0,message:'奇遇战斗无法使用探云手'});
     if(quest){const result=battle.begin(id,run,npcID,0,p.localSpecialBattleRequestID);if(result.eRet===1)battle.battles.get(id).questTaskID=quest.TaskID;return marked(result);}
     return npcID === run.mapData.td.n &&
       run.mapData.td.fs &&

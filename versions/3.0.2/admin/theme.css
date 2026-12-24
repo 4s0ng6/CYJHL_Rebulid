@@ -26,6 +26,9 @@ body[data-page=modules] summary{cursor:pointer;color:var(--brand);overflow-wrap:
 .round-preview span{color:var(--muted)}
 #draw .field-grid.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr))}
 #draw .card-header{flex-wrap:wrap}
+#loadout-panel summary{cursor:pointer;color:var(--brand)}
+#loadout-preview{gap:10px}
+#loadout-panel .field-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr))}
 #sky-id{width:100%;min-width:0;text-overflow:ellipsis}
 #sky-current{color:var(--ink);font-size:15px;line-height:1.6}
 #sky-panel .field{min-width:0}

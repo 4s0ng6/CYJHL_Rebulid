@@ -11,12 +11,8 @@ function copy(source,target){
   const kept=new Set([...Object.keys(tw),...Object.keys(target.storageObj?.equip||{})]);
   const metadata=Object.fromEntries(ids.metadata.map(key=>[key,Object.fromEntries(Object.entries(target[key]||{}).filter(([id])=>kept.has(id)).map(([id,row])=>[id,structuredClone(row)]))]));
   const reserved=ids.references(target),nextID=ids.allocator(source,target);
-  let nextGem=20000000;
-  for(const role of [source,target]){
-    for(const key of ['gemData','gemPending'])for(const id of Object.keys(role[key]||{}))if(Number.isSafeInteger(Number(id)))nextGem=Math.max(nextGem,Number(id));
-    for(const row of [...Object.values(role.PlayerEquip||{}),...Object.values(role.storageObj?.equip||{})])for(const gem of sockets(row))if(Number.isSafeInteger(Number(gem)))nextGem=Math.max(nextGem,Number(gem));
-  }
-  const allocGem=()=>{if(!Number.isSafeInteger(nextGem+1))throw Error('魂晶编号已超出安全范围');return String(++nextGem);};
+  const nextGem=require('./role-gems.cjs').allocator(source,target);
+  const allocGem=()=>String(nextGem());
   const retainGem=row=>{for(const gem of sockets(row))if(gem){
     if(!Array.isArray(target.gemData?.[gem]))throw Error('保留装备的魂晶记录缺失，原数据保持不变');
     gems[gem]=structuredClone(target.gemData[gem]);

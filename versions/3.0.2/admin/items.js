@@ -27,6 +27,116 @@
   $('#target-search').oninput=renderTargets;$('#select-targets').onclick=()=>{for(const user of targetRows())selected.add(user.roleID);renderTargets();};$('#clear-targets').onclick=()=>{selected.clear();renderTargets();};
   $('#item-search').oninput=()=>{limit=60;renderItems();};$('#item-type').onchange=()=>{limit=60;renderItems();};$('#more-items').onclick=()=>{limit+=60;renderItems();};
   $('#send').onclick=()=>A.run($('#send'),'#mail-status',async()=>{if(!selected.size||!cart.size)throw Error('请选择接收角色并添加物品');const rows=rewardRows();const title=$('#mail-title').value.trim(),content=$('#mail-content').value.trim();if(!title)throw Error('请填写邮件标题');if(!confirm('向当前服 '+selected.size+' 个角色发送 '+rows.length+' 项奖励？'))return;const unlock=A.lock($('#page-content'));try{const result=await A.api('/api/mail',{data:{targetIDs:[...selected],rows,title,content}});cart.clear();renderCart();renderItems();A.status('#mail-status','已发送给 '+result.targets+' 个账号。邮件编号：'+result.id);}finally{unlock();}});
+  const panel=$('#loadout-panel'),stat=$('#loadout-stat'),suit=$('#loadout-suit');
+  const priority=$('#loadout-priority'),attack=$('#loadout-attack');
+  const skillMode=$('#loadout-skill-mode'),weaponSkill=$('#loadout-weapon-skill'),sharedSkill=$('#loadout-shared-skill');
+  const slots=['武器','衣服','头饰','护腕','鞋子','项链','戒指'],refineFields=[];
+  const preferences=()=>({
+    priority:priority.value,attack:attack.value==='yes',skillMode:skillMode.value,
+    refinements:refineFields.map(field=>Number(field.value)),
+    ...(skillMode.value==='1+6'?{weaponSkill:Number(weaponSkill.value)}:{}),
+    ...(skillMode.value!=='off'?{sharedSkill:Number(sharedSkill.value)}:{}),
+  });
+  let presets, pendingLoadout;
+  const currentSuit=()=>presets.suits.find(s=>s.id===Number(suit.value));
+  function weaponOptions(){
+    const previous=weaponSkill.value,skills=currentSuit().weaponSkills;
+    weaponSkill.replaceChildren(new Option('请选择外功',''),...skills.map(s=>new Option(s.name,s.id)));
+    if(skills.some(s=>String(s.id)===previous))weaponSkill.value=previous;
+  }
+  function preview(){
+    const selectedSuit=currentSuit();
+    const primary=stat.selectedOptions[0].text;
+    const prefs=preferences();
+    const changes=prefs.refinements.filter((id,i)=>id!==presets.refinements[i].defaultID).length;
+    $('#refine-state').textContent=changes?'已调整 '+changes+' 件':'默认配置';
+    const enabled=prefs.skillMode!=='off',split=prefs.skillMode==='1+6';
+    weaponSkill.closest('label').hidden=!split;
+    sharedSkill.closest('label').hidden=!enabled;
+    $('#loadout-shared-label').textContent=split?'其余六件 · 内功或轻功':'全部七件 · 内功或轻功';
+    $('#loadout-skill-note').hidden=!enabled;
+    $('#loadout-skill-note').textContent='每件用一条洗炼增加 '+presets.skillLevel+' 级所选武学。所有接收角色使用相同选择。';
+    $('#send-loadout').disabled=enabled&&(!prefs.sharedSkill||(split&&!prefs.weaponSkill));
+    $('#loadout-fallback').hidden=prefs.attack||enabled;
+    $('#loadout-preview').replaceChildren(...selectedSuit.pieces.map((piece,i)=>{
+      const choice=piece.choices.find(c=>c.priority===prefs.priority&&c.attack===prefs.attack);
+      const attrs=[primary,...(enabled?choice.skillAttrs:choice.attrs)];
+      if(enabled){
+        const field=split&&i===0?weaponSkill:sharedSkill;
+        attrs.push(field.value?field.selectedOptions[0].text+' +'+presets.skillLevel+' 级':'待选武学');
+      }
+      const row=el('div');
+      row.append(el('strong',{},piece.name),el('small',{},' · '+piece.gem+' · '+choice.gemAttr+' · '+refineFields[i].selectedOptions[0].text),
+        el('p',{class:'help'},attrs.join('、')));
+      return row;
+    }));
+  }
+  stat.onchange=priority.onchange=attack.onchange=weaponSkill.onchange=sharedSkill.onchange=preview;
+  suit.onchange=()=>{weaponOptions();preview();};
+  skillMode.onchange=()=>{
+    if(skillMode.value!=='1+6')weaponSkill.value='';
+    if(skillMode.value==='off')sharedSkill.value='';
+    preview();
+  };
+  $('#quick-loadout').onclick=()=>A.run($('#quick-loadout'),'#loadout-status',async()=>{
+    if(!presets){
+      presets=await A.api('/api/mail');
+      A.options(stat,presets.stats);
+      A.options(suit,presets.suits);
+      A.options(priority,presets.priorities);
+      presets.refinements.forEach(({choices,defaultID},i)=>{
+        const label=el('label',{class:'field'},slots[i]+' · '+currentSuit().pieces[i].gem);
+        const field=el('select');
+        A.options(field,choices);
+        field.value=defaultID;
+        field.onchange=preview;
+        refineFields.push(field);
+        label.append(field);
+        $('#refine-fields').append(label);
+      });
+      $('#reset-refine').onclick=()=>{
+        refineFields.forEach((field,i)=>{field.value=presets.refinements[i].defaultID;});
+        preview();
+      };
+      weaponOptions();
+      sharedSkill.replaceChildren(new Option('请选择内功或轻功',''));
+      for(const [type,label] of [[3,'内功'],[2,'轻功']]){
+        const group=el('optgroup',{label});
+        for(const skill of presets.sharedSkills)if(skill.type===type)group.append(new Option(skill.name,skill.id));
+        sharedSkill.append(group);
+      }
+      stat.value='3';
+      preview();
+    }
+    panel.hidden=!panel.hidden;
+    $('#quick-loadout').setAttribute('aria-expanded',String(!panel.hidden));
+  });
+  $('#send-loadout').onclick=()=>A.run($('#send-loadout'),'#loadout-status',async()=>{
+    if(!selected.size)throw Error('请先选择接收角色');
+    const targetIDs=[...selected].sort((a,b)=>a-b),loadout={stat:Number(stat.value),suit:Number(suit.value),...preferences()};
+    const realm=A.state.servers.find(s=>s.id===A.state.server);
+    const names=users.filter(u=>selected.has(u.roleID)).slice(0,5).map(u=>u.name+' (#'+u.roleID+')');
+    const labels=[stat,suit,priority,attack].map(select=>select.selectedOptions[0].text);
+    if(loadout.skillMode==='off')labels.push('不生成武学等级');
+    else labels.push(loadout.skillMode==='1+6'
+      ?'1+6 '+weaponSkill.selectedOptions[0].text+' ×1、'+sharedSkill.selectedOptions[0].text+' ×6'
+      :'0+7 '+sharedSkill.selectedOptions[0].text+' ×7');
+    const label=labels.join(' · ');
+    const details=refineFields.map((field,i)=>slots[i]+' · '+field.selectedOptions[0].text).join('\n');
+    if(!confirm('向'+realm.name+'的 '+names.join('、')+(selected.size>5?' 等':'')+' 共 '+selected.size+' 个角色发送「'+label+'」七件套？\n\n魂晶精炼\n'+details))return;
+    const key=JSON.stringify([realm.id,targetIDs,loadout]);
+    // Keep the same ticket if the server committed but the reply was lost.
+    if(pendingLoadout?.key!==key){
+      const requestID=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
+      pendingLoadout={key,requestID};
+    }
+    const unlock=A.lock($('#page-content')),unlockServer=A.lock($('#topbar'));
+    try{
+      const result=await A.api('/api/mail',{data:{targetIDs,loadout,requestID:pendingLoadout.requestID}});
+      pendingLoadout=null;
+      A.status('#loadout-status','已向 '+result.targets+' 个角色发送「'+label+'」七件套。邮件编号：'+result.id);
+    }finally{unlockServer();unlock();}
+  });
   const endpoint='/api/admin/secret-orders';
   let settings;
   function renderOrders(data) {

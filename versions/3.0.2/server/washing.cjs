@@ -53,23 +53,23 @@ function family(k) {
                     ? 8
                     : k;
 }
-function skills(item) {
+function skills(item, random = B.skill_radom, table = T.skill) {
   return [
     ...new Set(
       [
-        ...(B.skill_radom[item.WeaponType]?.Name || []),
-        ...B.skill_radom[0].Name,
+        ...(random[item.WeaponType]?.Name || []),
+        ...random[0].Name,
       ]
         .map(Number)
-        .map((id) => Number(T.skill[id]?.Replace) || id),
+        .map((id) => Number(table[id]?.Replace) || id),
     ),
   ]
-    .filter((id) => T.skill[id])
+    .filter((id) => table[id])
     .sort((a, b) => a - b);
 }
-function pool(item, n) {
-  const slot = S.equip_random[item.EquipType],
-    quality = S.equip_random[{ 3: "B", 4: "A", 5: "S" }[n]],
+function pool(item, n, random = S.equip_random) {
+  const slot = random[item.EquipType],
+    quality = random[{ 3: "B", 4: "A", 5: "S" }[n]],
     weaponKey = { 1: 13, 2: 14, 3: 15, 4: 16, 5: 17, 6: 12 }[item.WeaponType];
   return Object.entries(names)
     .filter(([k]) => !(k >= 12 && k <= 17) || Number(k) === weaponKey)
@@ -86,8 +86,8 @@ function maxRaw(item, n, key) {
     step = Math.max(1, Math.floor(base * cfg?.Fluctuate * 0.01 + 0.5));
   return Math.max(0, Math.floor((base - 1) / step));
 }
-function actualValue(item,n,key,offset) {
-  const cfg=B.random_config[family(key)],base=S.random_attribute[item.equiplevel]?.[names[key]]*cfg?.[n];
+function actualValue(item,n,key,offset,config=B.random_config,attributes=S.random_attribute) {
+  const cfg=config[family(key)],base=attributes[item.equiplevel]?.[names[key]]*cfg?.[n];
   const step=Math.max(1,Math.floor(base*cfg?.Fluctuate*.01+.5));
   return Math.max(1,Math.floor(base-step*offset));
 }

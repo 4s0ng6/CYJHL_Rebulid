@@ -1,7 +1,36 @@
 <!doctype html>
 <html lang="zh-CN">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>飞鸽与暗号 · 暴走英雄坛</title><link rel="stylesheet" href="/admin-theme.css"><script defer src="/admin-assets/model.js"></script><script defer src="/admin-assets/ui.js"></script><script defer src="/admin-assets/items.js"></script></head>
-<body data-page="items"><div id="navigation"></div><div class="page-shell"><header id="topbar"></header><main><div class="page-heading"><div><div class="eyebrow">江湖管理 / 工作台</div><h1>飞鸽与暗号</h1><p>选择物品和资源，发送当前服飞鸽或设置全服暗号。</p></div></div><p id="page-status" class="status section-gap" role="alert"></p><div id="page-content" hidden><div class="grid two-col"><section class="card"><div class="card-header"><div><h2>1. 选择接收角色</h2><p>仅显示当前服已有角色的账号。</p></div><span id="target-count" class="badge">已选 0</span></div><input id="target-search" placeholder="搜索账号、角色或 ID" aria-label="搜索接收角色"><div class="row section-gap"><button id="select-targets" class="small secondary">全选筛选结果</button><button id="clear-targets" class="small secondary">清空选择</button></div><div class="selection-list section-gap" id="targets"></div><div class="divider"></div><label class="field">邮件标题<input id="mail-title" value="飞鸽传书" maxlength="120"></label><label class="field section-gap">邮件正文<textarea id="mail-content" maxlength="20000">服主发送的物品与资源</textarea></label></section><section class="card"><div class="card-header"><div><h2>2. 添加物品与资源</h2><p>名称、物品 ID 或类型均可搜索。</p></div></div><input id="item-search" placeholder="例如：银两、装备、真元" aria-label="搜索物品"><div class="toolbar section-gap"><select id="item-type" aria-label="物品类型"><option value="">全部类型</option></select><span id="item-count" class="help"></span></div><div id="items" class="item-list"></div><button id="more-items" class="small secondary section-gap" hidden>显示更多</button></section></div><section class="card section-gap"><div class="card-header"><div><h2>3. 确认奖励清单</h2><p>发送飞鸽需选择角色。设置全服暗号只需下方清单。</p></div><span id="cart-count" class="badge neutral">0 项</span></div><div id="cart"></div><div class="row end section-gap"><button id="send">发送飞鸽传书</button></div><p id="mail-status" class="status section-gap" role="status"></p></section>
+<body data-page="items"><div id="navigation"></div><div class="page-shell"><header id="topbar"></header><main><div class="page-heading"><div><div class="eyebrow">江湖管理 / 工作台</div><h1>飞鸽与暗号</h1><p>选择物品和资源，发送当前服飞鸽或设置全服暗号。</p></div></div><p id="page-status" class="status section-gap" role="alert"></p><div id="page-content" hidden><div class="grid two-col"><section class="card"><div class="card-header"><div><h2>1. 选择接收角色</h2><p>仅显示当前服已有角色的账号。</p></div><span id="target-count" class="badge">已选 0</span></div><input id="target-search" placeholder="搜索账号、角色或 ID" aria-label="搜索接收角色"><div class="row section-gap"><button id="select-targets" class="small secondary">全选筛选结果</button><button id="clear-targets" class="small secondary">清空选择</button></div><div class="selection-list section-gap" id="targets"></div>
+<div class="row section-gap"><button type="button" id="quick-loadout" aria-expanded="false" aria-controls="loadout-panel">快捷配装</button><span class="help">单独发送整套装备</span></div>
+<div id="loadout-panel" hidden>
+  <div class="field-grid two section-gap">
+    <label class="field">四维主属性<select id="loadout-stat"></select></label>
+    <label class="field">套装类型<select id="loadout-suit"></select></label>
+    <label class="field">配装偏好<select id="loadout-priority"></select></label>
+    <label class="field">攻击词条<select id="loadout-attack"><option value="yes">生成攻击</option><option value="no">不生成攻击</option></select></label>
+    <label class="field">武学等级<select id="loadout-skill-mode">
+      <option value="off">关闭</option>
+      <option value="1+6">1+6 · 武器单选外功</option>
+      <option value="0+7">0+7 · 七件同一武学</option>
+    </select></label>
+    <label class="field" hidden>武器外功（1 件）<select id="loadout-weapon-skill"></select></label>
+    <label class="field" hidden><span id="loadout-shared-label">共用武学</span><select id="loadout-shared-skill"></select></label>
+  </div>
+  <p class="help" id="loadout-skill-note" hidden></p>
+  <p class="help section-gap">星纹 S 级七件套，每件含五条满值洗炼、传承、锻魂和一颗三级精炼珍品魂晶。主属性只影响装备和魂晶。</p>
+  <p class="help">偏好按部位生效。开启攻击时，支持攻击的魂晶保留攻击。关闭后，洗炼和魂晶都不生成直接攻击词条，装备固有属性不变。</p>
+  <p class="help" id="loadout-fallback" hidden>攻击和武学等级都关闭时，项链、戒指的第五条为降低穿戴需求。</p>
+  <details id="loadout-refine" class="section-gap">
+    <summary>魂晶精炼词条 · <span id="refine-state">默认配置</span></summary>
+    <div class="field-grid two section-gap" id="refine-fields"></div>
+    <button type="button" class="small secondary section-gap" id="reset-refine">恢复默认精炼</button>
+  </details>
+  <details class="section-gap"><summary>预览装备、洗炼与魂晶</summary><div class="stack section-gap" id="loadout-preview"></div></details>
+  <div class="row section-gap"><button type="button" id="send-loadout">发送配装飞鸽</button></div>
+  <p class="help">使用独立邮件，不含下方清单。领取需 7 格装备背包，不会自动换装。</p>
+</div>
+<p id="loadout-status" class="status" role="status"></p><div class="divider"></div><label class="field">邮件标题<input id="mail-title" value="飞鸽传书" maxlength="120"></label><label class="field section-gap">邮件正文<textarea id="mail-content" maxlength="20000">服主发送的物品与资源</textarea></label></section><section class="card"><div class="card-header"><div><h2>2. 添加物品与资源</h2><p>名称、物品 ID 或类型均可搜索。</p></div></div><input id="item-search" placeholder="例如：银两、装备、真元" aria-label="搜索物品"><div class="toolbar section-gap"><select id="item-type" aria-label="物品类型"><option value="">全部类型</option></select><span id="item-count" class="help"></span></div><div id="items" class="item-list"></div><button id="more-items" class="small secondary section-gap" hidden>显示更多</button></section></div><section class="card section-gap"><div class="card-header"><div><h2>3. 确认奖励清单</h2><p>发送飞鸽需选择角色。设置全服暗号只需下方清单。</p></div><span id="cart-count" class="badge neutral">0 项</span></div><div id="cart"></div><div class="row end section-gap"><button id="send">发送飞鸽传书</button></div><p id="mail-status" class="status section-gap" role="status"></p></section>
 <section class="card section-gap" id="secret-orders">
   <div class="card-header"><div><h2>暗号奖励</h2>
     <p>玩家在游戏设置中输入暗号。每个账号跨区服限领一次，修改奖励或重新启用不会重置领取记录。</p>

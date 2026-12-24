@@ -236,6 +236,7 @@ const handler = async (req, res) => {
         if(p==='/api/items'||p==='/api/mail'){
           if(!admin)return json(res,{error:'需要管理员权限'},403);
           if(p==='/api/items'&&req.method==='GET')return json(res,require('./inventory.cjs').catalog());
+          if(p==='/api/mail'&&req.method==='GET')return json(res,require('./quick-loadout.cjs').options());
           if(p==='/api/mail'&&req.method==='POST')return json(res,require('./mail.cjs').send(parseJSON(await body(req))));
           return json(res,{error:'操作方式无效'},405);
         }

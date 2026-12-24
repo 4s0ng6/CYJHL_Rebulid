@@ -4,9 +4,9 @@ Use 64-bit Windows with Python 3.11+ and Node.js 22+. Work from the repository r
 
 ## Online 3.0.2
 
-Online build 102 includes the December 23 Taiwan content update, Yue Family Spear insights and three new Wuliang difficulty levels. Multiplayer battles now show individual hits and keep item counts, cooldowns and position changes in sync.
+Online build 105 restricts the Wuliang opening skill 探云手 to normal and elite battles, PvP duels and the final boss. Merchant robberies, trials, scroll fights and other events cannot award silver through this skill. In serious animation mode, the Demon Lord (心魔之主) encounter now uses the common NPC head if the portrait atlas is missing and retries a failed battle bundle load once. Build 103 added quick equipment loadouts to the mail panel. The kit includes these updates and the December 23 content from build 102.
 
-This release changes the resources bundled in the APK. Distribute the new APK together with its matching server ZIP. Players upgrading from an earlier build should install the signed APK over the existing app. Keep the same application ID and signing keys.
+For a fresh build, distribute the matching APK and server ZIP. Existing 3.0.2 installations with the build 102 resource baseline and matching keys can use the server update. Players upgrading from an older resource baseline should install the signed APK over the existing app. Keep the same application ID and signing keys.
 
 ## Standalone 1.0.0
 

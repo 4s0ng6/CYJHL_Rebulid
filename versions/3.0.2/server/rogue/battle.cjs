@@ -62,12 +62,17 @@ function openingSkill(role,value=0) {
 }
 function begin(roleID, run, id, requestedSkill,requestID) {
   const effects = require("./effects.cjs"),
-    isBoss = require("./state.cjs").trunk(run)?.type === 4001 ? 1 : 0;
+    type = require("./state.cjs").trunk(run)?.type,
+    isBoss = type === 4001 ? 1 : 0;
   if (run.mapData.fbz.length && !run.mapData.fbs.length)
     return { eRet: 0, message: "请先选择本层天象" };
   const outwitSkill=openingSkill(run.role,requestedSkill);
   if (outwitSkill===null)
     return { eRet: 0, message: "尚未获得对应特殊技能" };
+  // RogueCrossStartUI offers the PVE opening on route battles and bosses.
+  // Duels use ChallengeRoguePVP and its separate replay checks.
+  if (outwitSkill===1991 && (run.isHide || ![1001,4001].includes(type)))
+    return {eRet:0,message:'本场战斗无法使用探云手'};
   const floorBuff = run.mapData.fbs[0] || 0,
     weather = !isBoss && B.rogue_floorbuff[floorBuff];
   const opponent = npcData(id, run),
