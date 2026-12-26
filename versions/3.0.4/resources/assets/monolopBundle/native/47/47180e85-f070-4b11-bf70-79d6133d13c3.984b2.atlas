@@ -1,0 +1,90 @@
+
+kapaifg.png
+size: 680,560
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+dafuweng_q
+  rotate: false
+  xy: 450, 18
+  size: 128, 128
+  orig: 128, 128
+  offset: 0, 0
+  index: -1
+faguang_00
+  rotate: true
+  xy: 450, 158
+  size: 109, 63
+  orig: 300, 250
+  offset: 95, 91
+  index: -1
+faguang_01
+  rotate: true
+  xy: 156, 47
+  size: 216, 149
+  orig: 300, 250
+  offset: 42, 52
+  index: -1
+faguang_02
+  rotate: true
+  xy: 172, 269
+  size: 289, 178
+  orig: 300, 250
+  offset: 6, 57
+  index: -1
+faguang_03
+  rotate: true
+  xy: 515, 148
+  size: 289, 154
+  orig: 300, 250
+  offset: 6, 54
+  index: -1
+faguang_04
+  rotate: true
+  xy: 352, 269
+  size: 289, 161
+  orig: 300, 250
+  offset: 6, 52
+  index: -1
+faguang_05
+  rotate: true
+  xy: 2, 265
+  size: 293, 168
+  orig: 300, 250
+  offset: 2, 48
+  index: -1
+faguang_06
+  rotate: true
+  xy: 2, 2
+  size: 261, 152
+  orig: 300, 250
+  offset: 20, 54
+  index: -1
+faguang_07
+  rotate: true
+  xy: 307, 57
+  size: 210, 141
+  orig: 300, 250
+  offset: 45, 56
+  index: -1
+faguang_08
+  rotate: false
+  xy: 515, 439
+  size: 161, 119
+  orig: 300, 250
+  offset: 62, 77
+  index: -1
+faguang_09
+  rotate: false
+  xy: 580, 49
+  size: 88, 97
+  orig: 300, 250
+  offset: 122, 90
+  index: -1
+kapai_bd_00
+  rotate: true
+  xy: 307, 5
+  size: 50, 75
+  orig: 50, 75
+  offset: 0, 0
+  index: -1

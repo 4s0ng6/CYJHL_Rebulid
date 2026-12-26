@@ -1,0 +1,12 @@
+{
+  "common": [
+    "cycle-data",
+    "gem-reflection",
+    "compatibility",
+    "combat-base",
+    "rogue-books",
+    "rogue-npc",
+    "rogue-silver",
+    "shore"
+  ]
+}

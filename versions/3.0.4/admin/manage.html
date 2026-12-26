@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>服务端管理 · 暴走英雄坛</title><link rel="stylesheet" href="/admin-theme.css">
+  <script defer src="/admin-assets/model.js"></script><script defer src="/admin-assets/ui.js"></script>
+  <script defer src="/admin-assets/dashboard.js"></script>
+</head>
+<body data-page="manage">
+<div id="navigation"></div>
+<div class="page-shell"><header id="topbar"></header>
+<main>
+  <div class="row spread"><h1>服务端管理</h1><button type="button" class="text-button" id="refresh-overview" hidden>刷新数据</button></div>
+  <p id="page-status" class="status" role="alert"></p>
+  <div id="page-content" hidden>
+    <div id="stats" aria-label="全服概况"></div>
+    <section class="card focus-role">
+      <div class="row spread"><h2>当前角色</h2><span class="badge" id="role-state"></span></div>
+      <div class="field-grid two section-gap">
+        <label class="field">所在区服<select id="realm"></select></label>
+        <label class="field">角色<select id="character"></select></label>
+      </div>
+      <div class="role-actions section-gap" id="role-actions"></div>
+    </section>
+    <section class="card" id="server-panel">
+      <div class="row spread"><h2>区服列表</h2><button id="new-server" class="small secondary" type="button">新增服务器</button></div>
+      <form id="server-form" class="section-gap" hidden>
+        <h3 id="server-form-title"></h3>
+        <label class="field">服务器名称<input id="server-name" maxlength="40" required></label>
+        <div class="field-grid two">
+          <label class="field">区服简称<input id="server-short-name" maxlength="8" pattern="[^_]*" title="简称不能含半角下划线" placeholder="默认使用区服编号"></label>
+          <label class="field">服务器状态<select id="server-native-status" required></select></label>
+        </div>
+        <p class="help" id="maintenance" hidden>维护期间玩家无法登录该区服。</p>
+        <div class="row section-gap">
+          <button type="submit" id="save-server">保存设置</button>
+          <button type="button" class="secondary" id="cancel-server">取消</button>
+        </div>
+      </form>
+      <p id="server-status" class="status" role="status"></p>
+      <div id="server-rows"></div>
+    </section>
+    <section class="card"><h2>全服设置</h2><div class="grid three-col section-gap" id="module-links"></div></section>
+  </div>
+</main></div>
+</body></html>

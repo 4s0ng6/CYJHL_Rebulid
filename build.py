@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from editions import registered, mode_for
+from editions import registered, mode_for, apk_version
 
 KIT = Path(__file__).resolve().parent
 
@@ -18,7 +18,7 @@ def arguments(editions):
     parser = argparse.ArgumentParser(description="暴走英雄坛源码打包，缺少的选项可按提示填写。")
     parser.add_argument("--mode", choices=editions, help="online 联机配套，offline 单机")
     parser.add_argument("--version", choices=editions.values(), action="append", help="也可以按源码版本选择")
-    parser.add_argument("--rules", choices=("local", "base"), help="local 本服魔改，base 基础规则")
+    parser.add_argument("--rules", choices=("local", "base", "offline"), help="联机选 local 或 base，单机固定使用 offline")
     parser.add_argument("--game-name", help="Android 游戏显示名")
     parser.add_argument("--artifact-name", help="产物文件名，可带 .apk")
     parser.add_argument("--application-id", help="Android 应用包名")
@@ -70,11 +70,19 @@ def options(args, editions):
     by_version = mode_for(editions, args.version) if args.version else None
     labels = {"online": "联机配套 APK 和服务端 ZIP", "offline": "单机 APK"}
     mode = select(args.mode or by_version, "选择构建目标", {m: f"{labels[m]}（{v}）" for m, v in editions.items()})
-    rules = select(args.rules, "选择游戏规则", {"local": "本服魔改", "base": "基础规则"})
     version = editions[mode]
-    interactive = not (args.mode or args.version) or not args.rules
+    if mode == "offline":
+        if args.rules not in (None, "offline"):
+            raise ValueError("单机使用固定规则，请省略 --rules 或指定 offline。")
+        rules = "offline"
+    else:
+        if args.rules == "offline":
+            raise ValueError("联机规则请选择 local 或 base。")
+        rules = select(args.rules, "选择游戏规则", {"local": "本服魔改", "base": "基础规则"})
+    interactive = not (args.mode or args.version) or (not args.rules and (mode == "online" or not args.plan))
     game_name = args.game_name if args.game_name is not None else ask("游戏显示名", "暴走英雄坛" if mode == "online" else "暴走英雄坛·离线江湖", interactive)
-    artifact = args.artifact_name if args.artifact_name is not None else ask("产物文件名", f"CYJHL-{mode}-{rules}-{version}", interactive)
+    filename = f"CYJHL-{mode}-{rules}-{version}" if mode == "online" else f"CYJHL-offline-{version}"
+    artifact = args.artifact_name if args.artifact_name is not None else ask("产物文件名", filename, interactive)
     default_id = f"com.maple.sourcekit.{mode}" + (".base" if rules == "base" else "")
     application_id = args.application_id if args.application_id is not None else ask("Android 应用包名", default_id, interactive)
     if mode == "offline" and args.server is not None:
@@ -182,7 +190,9 @@ def main():
         raise ValueError("请先解压完整源码 ZIP，再运行包内根目录的 build.py。")
     if not args.restore_only:
         version, rules, game, artifact, app, origin = options(args, editions)
-        print(json.dumps(dict(version=version, rules=rules, gameName=game, artifactName=artifact,
+        rows = json.loads((KIT / "versions/manifest.json").read_bytes())["versions"]
+        row = next(r for r in rows if r["version"] == version)
+        print(json.dumps(dict(version=version, apkVersion=apk_version(row), rules=rules, gameName=game, artifactName=artifact,
                               applicationID=app, server=origin), ensure_ascii=False, indent=2), flush=True)
         if args.plan:
             return

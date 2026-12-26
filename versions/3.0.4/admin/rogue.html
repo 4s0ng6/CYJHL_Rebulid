@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>无量天机 · 暴走英雄坛</title>
+  <link rel="stylesheet" href="/admin-theme.css">
+  <script defer src="/admin-assets/model.js"></script>
+  <script defer src="/admin-assets/ui.js"></script>
+  <script defer src="/admin-assets/rogue.js"></script>
+</head>
+<body data-page="rogue">
+<div id="navigation"></div>
+<div class="page-shell">
+  <header id="topbar"></header>
+  <main>
+    <div class="page-heading"><div>
+      <div class="eyebrow">全服设置 / 跨服玩法</div>
+      <h1>无量天机</h1>
+      <p>探索开始时确定天象，楼层效果由玩家选择。每场战斗开始时确定探云手概率。备用对手按区服管理。</p>
+    </div></div>
+    <p id="page-status" class="status section-gap" role="alert"></p>
+    <div id="page-content" hidden>
+      <section class="card" id="sky-panel">
+        <div class="card-header"><div><h2>每周天象</h2><p id="sky-current"></p></div><span class="badge">全服</span></div>
+        <label class="field">新局天象<select id="sky-id"></select></label>
+        <p class="help section-gap" id="sky-preview"></p>
+        <div class="row section-gap">
+          <button id="save-sky">保存天象</button>
+          <button id="refresh-sky" class="secondary">重新读取</button>
+        </div>
+        <p class="status section-gap" id="sky-status" role="status"></p>
+      </section>
+      <section class="card" id="theft-panel">
+        <div class="card-header">
+          <div><h2>探云手 · 测试治具</h2><p id="theft-current"></p></div>
+          <span class="badge neutral" id="theft-badge">全服</span>
+        </div>
+        <p class="help">保存后，全服普通无量天机从下一场战斗起生效，含重开和对决。只在胜利时发放银两。无尽轮回不受影响。</p>
+        <div id="theft-editor" hidden>
+          <div class="row section-gap">
+            <label><input type="checkbox" role="switch" id="theft-enabled"> 启用探云手测试</label>
+            <span class="help">关闭并保存后使用原版判定，保留测试概率。</span>
+          </div>
+          <label class="field section-gap">调整方式
+            <select id="theft-mode">
+              <option value="tiers">按最终金额分配概率</option>
+              <option value="rolls">分别调整三次独立判定</option>
+            </select>
+          </label>
+          <div class="field-grid section-gap" id="theft-fields">
+            <label class="field"><span></span><input id="theft-rate-1" type="number" min="0" max="100" step="0.01" inputmode="decimal" required></label>
+            <label class="field"><span></span><input id="theft-rate-2" type="number" min="0" max="100" step="0.01" inputmode="decimal" required></label>
+            <label class="field"><span></span><input id="theft-rate-3" type="number" min="0" max="100" step="0.01" inputmode="decimal" required></label>
+          </div>
+          <p class="help section-gap" id="theft-preview" aria-live="polite"></p>
+          <div class="row section-gap" id="theft-presets">
+            <span class="help">快速填入</span>
+            <button class="secondary">固定 2,000 两</button>
+            <button class="secondary">固定 3,000 两</button>
+            <button class="secondary">固定 4,000 两</button>
+          </div>
+        </div>
+        <div class="row section-gap">
+          <button id="save-theft" hidden>保存测试设置</button>
+          <button id="reset-theft" class="secondary" hidden>关闭并恢复默认值</button>
+          <button id="refresh-theft" class="secondary">重新读取</button>
+        </div>
+        <p class="status section-gap" id="theft-status" role="status"></p>
+      </section>
+      <section class="card" id="bot-panel">
+        <div class="card-header"><div><h2>备用对手</h2>
+          <p>各服分别保存备用人机名单。没有同节点对手时，从指定区服的名单中选择。</p>
+        </div><span class="badge neutral">分服名单</span></div>
+        <div class="grid two-col">
+          <label class="field">名单所属服务器<select id="bot-server"></select></label>
+          <label class="field">查找角色<input id="bot-search" type="search" placeholder="账号、角色或 ID"></label>
+        </div>
+        <div id="bot-roles" class="selection-list section-gap"></div>
+        <p class="help section-gap" id="bot-list"></p>
+        <div class="row section-gap">
+          <button id="save-bots">保存所选角色</button>
+          <button id="clear-bots" class="secondary">恢复系统试炼者</button>
+        </div>
+        <p id="bot-status" class="status section-gap" role="status"></p>
+      </section>
+    </div>
+  </main>
+</div>
+</body></html>

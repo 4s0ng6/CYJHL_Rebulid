@@ -22,6 +22,15 @@ def registered_rows(rows):
     return editions
 
 
+def apk_version(row):
+    # Online server-only snapshots may carry an earlier deployed shell.
+    # A fresh kit always builds a new pair. Offline keeps its framework ID.
+    value = row.get("apkVersion", row["version"]) if row["mode"] == "offline" else row["version"]
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", value):
+        raise ValueError("APK 版本无效")
+    return value
+
+
 def mode_for(editions, version):
     for mode, registered_version in editions.items():
         if registered_version == version:

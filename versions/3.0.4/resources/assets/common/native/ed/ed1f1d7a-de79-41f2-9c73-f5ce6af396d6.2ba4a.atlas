@@ -1,0 +1,255 @@
+
+ring.png
+size: 2040,1972
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+processed_frame_001
+  rotate: false
+  xy: 763, 2
+  size: 642, 382
+  orig: 960, 720
+  offset: 139, 168
+  index: -1
+processed_frame_002
+  rotate: true
+  xy: 1653, 909
+  size: 644, 384
+  orig: 960, 720
+  offset: 138, 172
+  index: -1
+processed_frame_015
+  rotate: false
+  xy: 2, 382
+  size: 759, 531
+  orig: 960, 720
+  offset: 93, 31
+  index: -1
+processed_frame_016
+  rotate: false
+  xy: 844, 1433
+  size: 807, 534
+  orig: 960, 720
+  offset: 69, 31
+  index: -1
+processed_frame_017
+  rotate: false
+  xy: 814, 909
+  size: 786, 522
+  orig: 960, 720
+  offset: 54, 30
+  index: -1
+processed_frame_023
+  rotate: false
+  xy: 763, 386
+  size: 758, 521
+  orig: 960, 720
+  offset: 98, 30
+  index: -1
+processed_frame_024
+  rotate: false
+  xy: 2, 915
+  size: 810, 522
+  orig: 960, 720
+  offset: 73, 30
+  index: -1
+processed_frame_025
+  rotate: false
+  xy: 2, 1439
+  size: 840, 528
+  orig: 960, 720
+  offset: 56, 30
+  index: -1
+processed_frame_031
+  rotate: false
+  xy: 1523, 385
+  size: 499, 522
+  orig: 960, 720
+  offset: 341, 22
+  index: -1
+processed_frame_033
+  rotate: false
+  xy: 2, 3
+  size: 280, 377
+  orig: 960, 720
+  offset: 341, 167
+  index: -1
+
+ring2.png
+size: 1820,1788
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+processed_frame_009
+  rotate: true
+  xy: 1273, 2
+  size: 719, 531
+  orig: 960, 720
+  offset: 142, 31
+  index: -1
+processed_frame_010
+  rotate: false
+  xy: 2, 199
+  size: 736, 528
+  orig: 960, 720
+  offset: 144, 31
+  index: -1
+processed_frame_011
+  rotate: false
+  xy: 2, 729
+  size: 748, 523
+  orig: 960, 720
+  offset: 140, 31
+  index: -1
+processed_frame_014
+  rotate: true
+  xy: 740, 2
+  size: 725, 531
+  orig: 960, 720
+  offset: 115, 31
+  index: -1
+processed_frame_020
+  rotate: true
+  xy: 752, 729
+  size: 726, 534
+  orig: 960, 720
+  offset: 142, 30
+  index: -1
+processed_frame_021
+  rotate: false
+  xy: 2, 1254
+  size: 741, 530
+  orig: 960, 720
+  offset: 144, 30
+  index: -1
+processed_frame_022
+  rotate: true
+  xy: 1288, 741
+  size: 714, 527
+  orig: 960, 720
+  offset: 126, 30
+  index: -1
+
+ring3.png
+size: 1956,1936
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+processed_frame_003
+  rotate: false
+  xy: 2, 1396
+  size: 700, 537
+  orig: 960, 720
+  offset: 140, 24
+  index: -1
+processed_frame_004
+  rotate: true
+  xy: 715, 1237
+  size: 696, 535
+  orig: 960, 720
+  offset: 144, 27
+  index: -1
+processed_frame_006
+  rotate: false
+  xy: 1252, 1405
+  size: 700, 528
+  orig: 960, 720
+  offset: 140, 30
+  index: -1
+processed_frame_008
+  rotate: false
+  xy: 707, 2
+  size: 702, 529
+  orig: 960, 720
+  offset: 138, 31
+  index: -1
+processed_frame_012
+  rotate: true
+  xy: 715, 533
+  size: 702, 530
+  orig: 960, 720
+  offset: 138, 31
+  index: -1
+processed_frame_018
+  rotate: false
+  xy: 2, 335
+  size: 703, 530
+  orig: 960, 720
+  offset: 137, 30
+  index: -1
+processed_frame_019
+  rotate: false
+  xy: 2, 867
+  size: 711, 527
+  orig: 960, 720
+  offset: 138, 30
+  index: -1
+processed_frame_026
+  rotate: true
+  xy: 1247, 537
+  size: 698, 531
+  orig: 960, 720
+  offset: 142, 30
+  index: -1
+processed_frame_032
+  rotate: false
+  xy: 1411, 15
+  size: 499, 520
+  orig: 960, 720
+  offset: 341, 24
+  index: -1
+
+ring4.png
+size: 1932,1560
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+processed_frame_005
+  rotate: false
+  xy: 2, 503
+  size: 696, 527
+  orig: 960, 720
+  offset: 144, 29
+  index: -1
+processed_frame_007
+  rotate: true
+  xy: 1404, 854
+  size: 702, 523
+  orig: 960, 720
+  offset: 138, 31
+  index: -1
+processed_frame_013
+  rotate: false
+  xy: 2, 1032
+  size: 703, 524
+  orig: 960, 720
+  offset: 137, 31
+  index: -1
+processed_frame_027
+  rotate: false
+  xy: 707, 1026
+  size: 695, 530
+  orig: 960, 720
+  offset: 145, 30
+  index: -1
+processed_frame_028
+  rotate: true
+  xy: 2, 2
+  size: 499, 515
+  orig: 960, 720
+  offset: 341, 29
+  index: -1
+processed_frame_029
+  rotate: false
+  xy: 700, 508
+  size: 499, 516
+  orig: 960, 720
+  offset: 341, 28
+  index: -1
+processed_frame_030
+  rotate: true
+  xy: 1201, 353
+  size: 499, 516
+  orig: 960, 720
+  offset: 341, 28
+  index: -1

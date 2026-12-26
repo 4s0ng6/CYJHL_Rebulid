@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "engine": "cocos2d-js",
+  "files": {
+    "battle": {
+      "base": "runtime",
+      "path": "index.b76a4.js",
+      "sha256": "6cafa12ce71f0344a65cc18b783b5a076ca09da3b96568ef53e2bff394df4e39",
+      "bytes": 3951876
+    },
+    "browserScripts": {
+      "base": "assets",
+      "path": "scripts/index.b76a4.js",
+      "sha256": "4801c9c90de8633c31e34a16d6b7d0b153446e073f6057395c30fa8be45db6e9",
+      "bytes": 3951970
+    },
+    "uiScripts": {
+      "base": "assets",
+      "path": "scripts2/index.cdc64.js",
+      "sha256": "8ab1d9816c9de15646a2dd7930a6c30bb8072c025d65a5680f2fca5811fb5e33",
+      "bytes": 2749686
+    },
+    "protocol": {
+      "base": "assets",
+      "path": "proto/index.bb766.js",
+      "sha256": "27761c82032c888cd3582ccc8aa19008a76c94abae1ad4da1ab25141f5f51ef3",
+      "bytes": 2789596
+    },
+    "engine": {
+      "base": "runtime",
+      "path": "cocos2d-js-min.71e01.js",
+      "sha256": "b98868255b2acf77199bcaf4e8a4be922be5da945577c5cfb2f7b8bc1301789e",
+      "bytes": 1867056
+    },
+    "settings": {
+      "base": "bootstrap",
+      "path": "src/settings.b2f95.js",
+      "sha256": "1a4f07e07fcaf77e468cc8235af09e281c82ef12a91660c423745ccb71e92e82",
+      "bytes": 1272
+    },
+    "main": {
+      "base": "bootstrap",
+      "path": "main.83f7f.js",
+      "sha256": "c38b8dd669061bdc4f0e2cd436b35371801fff1e6b4b631842425de7a1b7629f",
+      "bytes": 5325
+    },
+    "style": {
+      "base": "bootstrap",
+      "path": "style-mobile.74434.css",
+      "sha256": "7190c33c32360ce39ea0eb9278987c1e3a8c53daef98abc7d024c64251a58cf0",
+      "bytes": 2573
+    },
+    "install": {
+      "base": "assets",
+      "path": "scripts3/index.44882.js",
+      "sha256": "a476257fd2f56f41a17a9de5df522d12630a994de2357cfa4a3c1639536e05ef",
+      "bytes": 3310256
+    },
+    "installMain": {
+      "base": "assets",
+      "path": "main/index.341cf.js",
+      "sha256": "70f75b627ad69325cc384b23698804606c90df214230d3cc7e671861e13428d5",
+      "bytes": 631000
+    }
+  },
+  "configs": {
+    "battle-config.json": "b8ec0151421e27fbba0b42c78cba17b58f9a49d993dc3fbb12c6efc694fb7609",
+    "client-extra.json": "fd5205545ca5003bb21f6a211c8bf44ee4f343c540a6c9a837d8e28e5144d34e",
+    "constants.json": "5de2c26156af04912e049895efcdf00fefdf7db001d7954e562fa814e9224829",
+    "equipment-extra.json": "309dc134965a0c71b31090e3c66c1fcc3d111459f2add82ebdd25b79513c8050",
+    "extended.json": "fec2ed88e2308241f303eb151aec6d88daa388bbd4029cda70c580b3c37234ab",
+    "http.json": "0390b0cf7205adf46f594b5e3d20f3f2d88aeff955769565c2c556c215103176",
+    "skills-extra.json": "10b7b36f826402307bb15915211ff7ceb0fb4bdf41f985c32e3488354e9fed93",
+    "social.json": "d13f188df0726cc5471014159e872e1f1ca50e728318520251dd0125ad6ae3a4",
+    "systems.json": "bfad90595b292f05868196cfa3ea1701a272564fb026a3283b8e2df3b5153d2b",
+    "tables.json": "86d96bf24c704518ea000771ad75ed9cb0a6f957a1206d7105d34e5c9d5a7de9"
+  },
+  "localRules": {
+    "rules/cycle-data.js": "a7848640865b9ac54447e25468578e0888b70a62386cf6d1050f9662d21664fc",
+    "rules/gem-reflection.js": "f043e598152a5607775d3ec958e99bedcd750bc2229bc00867fca28e7df77947",
+    "rules/compatibility.js": "a711ea61abc65e405f35a6d3012b999065c929282ec0dc46d2e8c32413519f19",
+    "rules/combat-base.js": "96a84c7eadaac1fd1f72832b0afa275f270dd6423c38704a862fb8ad038cfa2a",
+    "rules/rogue-books.js": "6c60519fbc12b1760a68d9b4bc3da83f783fa092ebcc5d5fe4a849c94f8261f3",
+    "rules/rogue-npc.js": "5256188543e566e2d5fe9711c374171797745d600aa796a6ceaecfc21ec79cab",
+    "rules/rogue-silver.js": "a02d31da1eb8abaa03c328d02a9b3b7fec1bf17f804cec8f38a4dc3ab8b9d0de",
+    "rules/shore.js": "d10e3a2e7f1cba0cbe6bb3ca81211dda383fdf5f0652c48f58aea2dd315deea9"
+  },
+  "hotfix": {
+    "channel": "TW-android2",
+    "version": "1797934982325",
+    "date": "20261223",
+    "projectSha256": "da6b87d55bf334d984c97966897c0468b946559045e5a3976c403b6e402ddc6c",
+    "resourcesSha256": "621b2fe6d79486be1a92f98981a4abbb9d64ceae58174884644ee44e6524acaf"
+  },
+  "ruleFlavor": "offline"
+}

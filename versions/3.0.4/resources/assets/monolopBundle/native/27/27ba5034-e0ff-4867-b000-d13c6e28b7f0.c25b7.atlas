@@ -1,0 +1,90 @@
+
+shendan_shu.png
+size: 144,140
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+shendan_shu_body
+  rotate: false
+  xy: 2, 62
+  size: 77, 76
+  orig: 77, 76
+  offset: 0, 0
+  index: -1
+shendan_shu_dabi
+  rotate: true
+  xy: 114, 85
+  size: 23, 28
+  orig: 23, 28
+  offset: 0, 0
+  index: -1
+shendan_shu_dashou
+  rotate: true
+  xy: 81, 2
+  size: 23, 29
+  orig: 23, 29
+  offset: 0, 0
+  index: -1
+shendan_shu_datui
+  rotate: false
+  xy: 81, 63
+  size: 31, 35
+  orig: 31, 35
+  offset: 0, 0
+  index: -1
+shendan_shu_datui2
+  rotate: false
+  xy: 81, 100
+  size: 29, 38
+  orig: 29, 38
+  offset: 0, 0
+  index: -1
+shendan_shu_jiao
+  rotate: false
+  xy: 112, 3
+  size: 18, 11
+  orig: 18, 11
+  offset: 0, 0
+  index: -1
+shendan_shu_jiao1
+  rotate: false
+  xy: 112, 16
+  size: 21, 11
+  orig: 21, 11
+  offset: 0, 0
+  index: -1
+shendan_shu_shou
+  rotate: true
+  xy: 107, 29
+  size: 23, 34
+  orig: 23, 34
+  offset: 0, 0
+  index: -1
+shendan_shu_tou
+  rotate: true
+  xy: 2, 4
+  size: 56, 77
+  orig: 56, 77
+  offset: 0, 0
+  index: -1
+shendan_shu_xiaobi
+  rotate: false
+  xy: 81, 27
+  size: 24, 34
+  orig: 24, 34
+  offset: 0, 0
+  index: -1
+shendan_shu_xiaotui
+  rotate: true
+  xy: 112, 110
+  size: 28, 30
+  orig: 28, 30
+  offset: 0, 0
+  index: -1
+shendan_shu_xiaotui2
+  rotate: true
+  xy: 114, 54
+  size: 29, 26
+  orig: 29, 26
+  offset: 0, 0
+  index: -1

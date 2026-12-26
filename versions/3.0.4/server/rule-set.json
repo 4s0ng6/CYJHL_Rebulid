@@ -1,0 +1,20 @@
+{
+  "common": [
+    "cycle-data", "gem-reflection", "compatibility", "combat-base",
+    "rogue-books", "rogue-npc", "rogue-silver"
+  ],
+  "innerFusion": [
+    "inner-fusion-effects", "inner-fusion-matches", "inner-fusion-enhancements",
+    "inner-fusion-copy", "inner-fusion-combat"
+  ],
+  "endlessCycle": ["endless-paths", "endless-cycle"],
+  "shengyuanHell": ["shengyuan-hell"],
+  "localExtras": ["training-dummies"],
+  "graspModification": [
+    "five-school-data", "five-school-combat", "five-school-advanced", "seven-school-extra",
+    "shengyuan-artifacts", "native-school-data", "native-school-combat",
+    "four-school-data", "four-school-combat", "grasp-additions-data",
+    "final-grasp-data", "final-grasp-combat", "final-grasp-poison",
+    "shadow-blades", "overlord-blade", "fire-blade", "rule-composition"
+  ]
+}

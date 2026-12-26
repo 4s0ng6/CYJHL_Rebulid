@@ -1,0 +1,19 @@
+upanddown.png
+size: 48,60
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+down
+  rotate: true
+  xy: 2, 2
+  size: 29, 44
+  orig: 35, 50
+  offset: 3, 2
+  index: -1
+up
+  rotate: true
+  xy: 2, 33
+  size: 24, 43
+  orig: 28, 48
+  offset: 2, 2
+  index: -1

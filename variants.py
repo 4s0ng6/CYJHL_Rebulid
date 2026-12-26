@@ -93,24 +93,21 @@ def apply(work, version, modified):
     profile_name = 'client/content-profile.json'
     profile = json.loads(edit.read(profile_name))
     rules = profile['localRules']
-    if mode == 'online':
-        names, optional = online_rules(edit)
-    else:
+    if mode == 'offline':
         import offline_variants
-        names = offline_variants.FULL_RULES
+        names = offline_variants.validate(edit, profile)
+    else:
+        names, optional = online_rules(edit)
     expected = {f'rules/{name}.js' for name in names}
     installed = {'rules/' + file.name for file in (root / 'client/rules').glob('*.js')}
-    if 'ruleFlavor' in profile or set(rules) != expected or installed != expected:
+    if (mode == 'online' and 'ruleFlavor' in profile) or set(rules) != expected or installed != expected:
         raise ValueError('两版构建均须从完整的已登记本服规则源码开始')
     for name, digest in rules.items():
         if hashlib.sha256(edit.file('client/' + name).read_bytes()).hexdigest() != digest:
             raise ValueError(f'输入规则与源码清单不符：{name}')
-    if modified:
+    if modified or mode == 'offline':
         return
     profile['ruleFlavor'] = 'base'
-    if mode == 'online':
-        profile['localRules'] = select_online_base(edit, rules, optional)
-    else:
-        profile['localRules'] = offline_variants.select_base(edit, rules)
+    profile['localRules'] = select_online_base(edit, rules, optional)
     edit.files[profile_name] = json.dumps(profile, ensure_ascii=False, indent=2) + '\n'
     edit.write()

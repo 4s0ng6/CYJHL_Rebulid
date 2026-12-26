@@ -15,7 +15,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 from toolchain import digest, ensure_tools, locked
-from editions import registered, mode_for
+from editions import registered, mode_for, apk_version
 
 ANDROID = 'http://schemas.android.com/apk/res/android'
 ET.register_namespace('android', ANDROID)
@@ -83,13 +83,16 @@ def write_json(file, data):
 
 def configure(work, version, game_name, application_id, origin, build_number):
     root = work / 'versions' / version
+    registry = work / 'versions/manifest.json'
+    data = json.loads(registry.read_text('utf-8'))
+    row = next(r for r in data['versions'] if r['version'] == version)
     manifest = root / 'android/AndroidManifest.xml'
     tree = ET.parse(manifest)
     document = tree.getroot()
     original_package = document.attrib['package']
     document.set('package', application_id)
     # A distributor may rebuild this version with a higher local build number.
-    document.set(f'{{{ANDROID}}}versionName', version)
+    document.set(f'{{{ANDROID}}}versionName', apk_version(row))
     document.set(f'{{{ANDROID}}}versionCode', str(build_number))
     app = document.find('application')
     app.set(f'{{{ANDROID}}}label', '@string/source_kit_game_name')
@@ -109,9 +112,6 @@ def configure(work, version, game_name, application_id, origin, build_number):
     if matches != 1:
         raise ValueError('客户端标题入口已改变')
     page.write_text(body, 'utf-8')
-    registry = work / 'versions/manifest.json'
-    data = json.loads(registry.read_text('utf-8'))
-    row = next(r for r in data['versions'] if r['version'] == version)
     row.update(sourceBuild=build_number, serverBuild=build_number)
     if row['mode'] == 'online':
         row['sourceServerBuild'] = build_number
@@ -123,6 +123,8 @@ def configure(work, version, game_name, application_id, origin, build_number):
     else:
         release = root / 'server/offline-release.json'
         offline = json.loads(release.read_text('utf-8'))
+        if offline.get('apkVersion', offline['version']) != apk_version(row):
+            raise ValueError('单机框架与内置服务的 APK 版本不符')
         offline['build'] = build_number
         write_json(release, offline)
     write_json(registry, data)
@@ -209,11 +211,12 @@ def build(work, version, game_name, artifact_name, application_id, origin, state
         # Let Windows PowerShell 5.1 discover its own modules when invoked from PowerShell 7.
         env.pop('PSMODULEPATH', None)
         cmd = ['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
-               root / 'android/Build-APK.ps1', '-PackageVersion', version]
+               root / 'android/Build-APK.ps1', '-PackageVersion', apk_version(row)]
         if online:
             cmd.extend(['-PublicOrigin', origin, '-ContentSequence', str(number)])
         subprocess.run(cmd, cwd=work, env=env, check=True)
-        apk = work / 'versions/apk' / (('暴走英雄坛-' if online else 'MapleBZ-Offline-') + version + '.apk')
+        suffix = f'-{number}' if not online and 'apkVersion' in row else ''
+        apk = work / 'versions/apk' / (('暴走英雄坛-' if online else 'MapleBZ-Offline-') + apk_version(row) + suffix + '.apk')
         stem = artifact_stem(artifact_name)
         artifacts = [(apk, stem + '.apk')]
         if online:

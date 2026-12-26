@@ -1,0 +1,17 @@
+import './core/management.js';
+import {state} from './core/state.js';
+import '../account-login.js';
+import '../systems/skill-order.js';
+import '../systems/equipment-runtime.js';
+import '../rules/compatibility.js';
+import '../rules/combat-base.js';
+import '../rules/cycle-data.js';
+import '../rules/shore.js';
+import '../rules/rogue-silver.js';
+import '../rules/rogue-books.js';
+import '../rules/gem-reflection.js';
+import '../systems/combat-rules.js';
+import {createRuntime} from './core/runtime.js';
+import {installSystems} from './systems.js';
+state.installSystems=installSystems;
+createRuntime();state.configureRendering();window.boot();
