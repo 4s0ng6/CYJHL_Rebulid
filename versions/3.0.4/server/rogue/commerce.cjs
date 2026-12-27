@@ -99,11 +99,11 @@ function castOffer(run) {
   }
   return exchangeData;
 }
-function grant(run, type, item, n, response, wonBattle = false, gathering = false) {
+function grant(run, type, item, n, response, battleDrop = false, gathering = false) {
   const r = run.role;
   if (type === 1 && item === 4001) {
     // Only direct victory drops receive gain 9,3. Auto-sales below use base prices.
-    if (wonBattle) n = adjustedAmount(r, n, 3);
+    if (battleDrop) n = adjustedAmount(r, n, 3);
     changeCoins(run, n);
     response.rewardArray ||= {};
     response.rewardArray[4001] = (response.rewardArray[4001] || 0) + n;

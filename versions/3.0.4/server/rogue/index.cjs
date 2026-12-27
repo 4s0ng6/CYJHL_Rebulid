@@ -271,18 +271,19 @@ function rpc(method, p = {}) {
           ...response.rewardArray,
           ...R.complete(f.run,{turn,enemyRole:f.pvp?f.enemyRole:null},response),
         };
-        // Pay the verified opening rolls in this same victory transaction.
-        // They are skill income, outside the bonus for direct battle drops.
+        // Credit the verified theft on victory without adding it to the drop popup.
         const commerce=require('./commerce.cjs');
         const stolen=require('../../client/rules/rogue-silver.js').pendingTheft(f.bs.entityA);
-        if (stolen) commerce.grant(f.run,1,4001,stolen,response);
+        if (stolen) commerce.changeCoins(f.run,stolen);
         commerce.adjustVitals(liveFight.run.role,f.run.role);
       }
       // Project the final inventory after growth and event rewards. A removed
       // tier needs an explicit zero even when there is no popup.
       const trch={...f.run.role.treasure};
       for(const id of Object.keys(liveFight.run.role.treasure))if(!Object.hasOwn(trch,id))trch[id]=0;
-      response.note = {rogueCh: {...R.delta(f.run), ...response.note?.rogueCh, trch}};
+      // A drop can carry an intermediate balance from before the theft was paid.
+      const delta=R.delta(f.run);
+      response.note = {rogueCh: {...delta, ...response.note?.rogueCh, trch, eco:delta.eco}};
       const last =
         win && !f.run.isHide && node?.type===4001 &&
         !Object.values(f.run.mapData.md)

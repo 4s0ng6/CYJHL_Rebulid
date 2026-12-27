@@ -2,7 +2,7 @@
 // declining an unaffordable choice never consumes another resource.
 const R = require("./state.cjs"),
   { B } = R;
-function choose(run, t, index, wonBattle = false) {
+function choose(run, t, index) {
   const r = run.role,
     b = r.baseValueAy;
   const steps =
@@ -74,7 +74,8 @@ function choose(run, t, index, wonBattle = false) {
       case 2:
         if (!B.item[id]) break;
         response.note||={rogueCh:{}};
-        commerce.grant(run,1,id,n,response,wonBattle);
+        // A fight gates the fixed option payout. Only the separate node drop gets the bonus.
+        commerce.grant(run,1,id,n,response);
         break;
       case 3:
         b[27] = Math.max(1, Math.floor(b[27] * (1 - id / 100)));
@@ -128,6 +129,6 @@ function afterWin(run) {
   if (!run.pendingEvent) return {};
   const trigger = run.pendingEvent.map((x) => x.join(",")).join("&");
   delete run.pendingEvent;
-  return choose(run, { trigger }, 0, true);
+  return choose(run, { trigger }, 0);
 }
 module.exports = { choose, afterWin };

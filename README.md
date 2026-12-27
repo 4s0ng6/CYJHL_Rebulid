@@ -2,7 +2,9 @@
 
 Use 64-bit Windows with Python 3.11+ and Node.js 22+. Work from the repository root or extract the complete source ZIP. For a release download, compare `Get-FileHash .\CYJHL-Source-*.zip -Algorithm SHA256` with the matching `.sha256` file. [Releases](https://github.com/4s0ng6/CYJHL_Rebulid/releases)
 
-## Build 110 · Online 3.0.4 and standalone 1.1.2
+## Build 111 · Online 3.0.4 and standalone 1.1.2
+
+In Wuliang Tianji (无量天机), the victory screen shows only the battle drop. Silver from Tanyun Shou (探云手) goes straight to the expedition balance on victory. The 50% bonus applies only to battle drops. Encounter choices pay their listed amounts even when a fight is required. Standalone players need a new local build to receive these changes.
 
 Both editions use the system font for game text and the admin console. Simplified Chinese character shapes are selected on the game's text canvases. The role editor loads the selected character first and fetches equipment and martial arts on demand. Conflicting edits prompt a reload.
 
@@ -14,7 +16,7 @@ Both editions read the original role records as schema 1. The admin console prev
 
 ## Online 3.0.4
 
-Distribute the matching APK and server ZIP. All players must install the build 110 APK over their existing online app. Earlier builds receive an installation prompt and cannot download this game update. Back up the server's data directory and finish active battles before switching. Replays use `shengyuan-artifacts-v28` with modified martial arts or `base-fusion-v4` with original martial arts. Older recordings keep their original rules.
+Build 111 updates the server. Existing build 110 clients remain compatible when the endpoint, signing keys and resource baseline are unchanged. Earlier clients still require an APK upgrade. For a new deployment, distribute the matching APK and server ZIP. Finish active battles and back up the complete data directory with the service stopped. Replays use `shengyuan-artifacts-v28` with modified martial arts or `base-fusion-v4` with original martial arts. Older recordings keep their original rules.
 
 ## Standalone 1.1.2
 
